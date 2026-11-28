@@ -3,6 +3,8 @@
  * typed as `Messages`, so a missing or extra key fails the build. Dynamic
  * strings are functions; everything else is plain text.
  */
+import type { ConversionErrorCode } from "@morfolo/core";
+
 const ENGINE_SIZE = "32 MB";
 
 export const en = {
@@ -156,6 +158,8 @@ export const en = {
     unsupported: "UNSUPPORTED FORMAT",
     download: "DOWNLOAD",
     retry: "RETRY",
+    cancel: "CANCEL",
+    cancelLabel: (name: string) => `Cancel converting ${name}`,
     convert: "CONVERT",
     remove: (name: string) => `Remove ${name}`,
     zip: (count: number) => `ZIP · ${count}`,
@@ -347,9 +351,16 @@ export const en = {
     zipFailed: "COULD NOT BUILD THE ZIP",
   },
   errors: {
-    unsupported: "Unsupported format",
-    conversionFailed: "Conversion failed",
-    engineFailed: "Failed to load",
+    /** Row and toast text per core error code; ffmpeg's own output is appended untranslated. */
+    codes: {
+      UNKNOWN_SOURCE: "Unknown source format",
+      UNSUPPORTED_FORMAT: "This conversion is not supported",
+      INPUT_TOO_LARGE: "File too large for the engine (max 2 GB)",
+      ENGINE_LOAD_FAILED: "The ffmpeg engine could not load",
+      WORKER_FAILED: "The converter crashed. Try again",
+      ABORTED: "Cancelled",
+      CONVERSION_FAILED: "Conversion failed",
+    } satisfies Record<ConversionErrorCode, string>,
   },
 };
 
