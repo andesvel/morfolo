@@ -1,6 +1,8 @@
 import { create } from "zustand";
-import { ConversionError, convert, identify, needsEngine, targetsFor } from "@morfolo/core";
+import { convert, identify, needsEngine, targetsFor } from "@morfolo/core";
 import { getMessages } from "../i18n/index.ts";
+import { errorText, toAppError } from "../lib/errors.ts";
+import type { AppError } from "../lib/errors.ts";
 import { paramsFor } from "../lib/format-options.ts";
 import { notify } from "../lib/notify.ts";
 import { buildZip, zipName } from "../lib/zip.ts";
@@ -23,7 +25,7 @@ export type Job = {
   url?: string;
   outputName?: string;
   outputSize?: number;
-  error?: string;
+  error?: AppError;
 };
 
 type ConversionStore = {
@@ -117,13 +119,10 @@ export const useConversion = create<ConversionStore>()((set, get) => {
         done += 1;
         if (autoDownload) download(url, name);
       } catch (caught) {
-        const message =
-          caught instanceof ConversionError || caught instanceof Error
-            ? caught.message
-            : getMessages().errors.conversionFailed;
-        patch(id, { status: "error", pct: null, error: message });
+        const error = toAppError(caught);
+        patch(id, { status: "error", pct: null, error });
         failed += 1;
-        notify.failed(job.file.name, message);
+        notify.failed(job.file.name, errorText(getMessages(), error));
       }
     }
 
@@ -173,7 +172,7 @@ export const useConversion = create<ConversionStore>()((set, get) => {
           to: undefined,
           status: from ? "ready" : "error",
           pct: null,
-          error: from ? undefined : getMessages().errors.unsupported,
+          error: from ? undefined : { code: "UNSUPPORTED_FORMAT" },
         };
       });
       set((state) => ({ jobs: [...state.jobs, ...added] }));

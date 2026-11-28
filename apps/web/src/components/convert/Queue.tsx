@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowRight, FileArchive, RotateCcw, X } from "lucide-react";
 import { cn } from "../../lib/cn.ts";
+import { errorSummary, errorText } from "../../lib/errors.ts";
 import { useMessages } from "../../i18n/index.ts";
 import { formatSpecs } from "../../lib/format-options.ts";
 import { formatBytes, formatLabel, outputName } from "../../lib/format.ts";
@@ -126,8 +127,8 @@ function QueueRow({ job, index }: { job: Job; index: number }) {
               {job.status === "converting" && <Progress pct={job.pct} />}
               {job.status === "queued" && <span className="label">{t.queue.queued}</span>}
               {job.status === "error" && supported && (
-                <span className="selectable label truncate font-bold text-error" title={job.error}>
-                  {t.common.error(job.error ?? t.queue.failed)}
+                <span className="selectable label truncate font-bold text-error" title={job.error && errorText(t, job.error)}>
+                  {t.common.error(job.error ? errorSummary(t, job.error) : t.queue.failed)}
                 </span>
               )}
               {job.status === "error" && !supported && <span className="label font-bold text-error">{t.common.error(t.queue.unsupported)}</span>}

@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { clearEngineCache, engineStatus, isEngineCached, warmupEngine } from "@morfolo/core";
 import type { EngineStatus } from "@morfolo/core";
 import { getMessages } from "../i18n/index.ts";
+import { errorText, toAppError } from "../lib/errors.ts";
 
 type EngineStore = {
   status: EngineStatus;
@@ -41,7 +42,7 @@ export const useEngine = create<EngineStore>()((set, get) => ({
       set({
         status: "error",
         pct: null,
-        error: caught instanceof Error ? caught.message : getMessages().errors.engineFailed,
+        error: errorText(getMessages(), toAppError(caught)),
       });
       return false;
     }
