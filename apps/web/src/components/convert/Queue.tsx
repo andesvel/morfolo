@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowRight, FileArchive, RotateCcw, X } from "lucide-react";
 import { cn } from "../../lib/cn.ts";
+import { errorSummary, errorText } from "../../lib/errors.ts";
 import { useMessages } from "../../i18n/index.ts";
 import { formatSpecs } from "../../lib/format-options.ts";
 import { formatBytes, formatLabel, outputName } from "../../lib/format.ts";
@@ -49,6 +50,7 @@ function QueueRow({ job, index }: { job: Job; index: number }) {
   const setTarget = useConversion((state) => state.setTarget);
   const remove = useConversion((state) => state.remove);
   const requestStart = useConversion((state) => state.requestStart);
+  const cancel = useConversion((state) => state.cancel);
   const leaving = useConversion((state) => state.leaving.includes(job.id));
   const select = useRef<HTMLSelectElement>(null);
   const [needsFormat, setNeedsFormat] = useState(false);
@@ -125,9 +127,20 @@ function QueueRow({ job, index }: { job: Job; index: number }) {
             <div className="flex min-w-0 items-center gap-2 md:col-span-4 md:justify-end">
               {job.status === "converting" && <Progress pct={job.pct} />}
               {job.status === "queued" && <span className="label">{t.queue.queued}</span>}
+              {busy && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="shrink-0"
+                  aria-label={t.queue.cancelLabel(job.file.name)}
+                  onClick={() => cancel(job.id)}
+                >
+                  {t.queue.cancel}
+                </Button>
+              )}
               {job.status === "error" && supported && (
-                <span className="selectable label truncate font-bold text-error" title={job.error}>
-                  {t.common.error(job.error ?? t.queue.failed)}
+                <span className="selectable label truncate font-bold text-error" title={job.error && errorText(t, job.error)}>
+                  {t.common.error(job.error ? errorSummary(t, job.error) : t.queue.failed)}
                 </span>
               )}
               {job.status === "error" && !supported && <span className="label font-bold text-error">{t.common.error(t.queue.unsupported)}</span>}

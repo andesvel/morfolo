@@ -153,6 +153,8 @@ export const es: Messages = {
     unsupported: "FORMATO NO ADMITIDO",
     download: "DESCARGAR",
     retry: "REINTENTAR",
+    cancel: "CANCELAR",
+    cancelLabel: (name) => `Cancelar la conversión de ${name}`,
     convert: "CONVERTIR",
     remove: (name) => `Quitar ${name}`,
     zip: (count) => `ZIP · ${count}`,
@@ -344,8 +346,14 @@ export const es: Messages = {
     zipFailed: "NO SE PUDO CREAR EL ZIP",
   },
   errors: {
-    unsupported: "Formato no admitido",
-    conversionFailed: "La conversión falló",
-    engineFailed: "No se pudo cargar",
+    codes: {
+      UNKNOWN_SOURCE: "Formato de origen desconocido",
+      UNSUPPORTED_FORMAT: "Esta conversión no está soportada",
+      INPUT_TOO_LARGE: "Archivo demasiado grande para el motor (máx. 2 GB)",
+      ENGINE_LOAD_FAILED: "El motor ffmpeg no se pudo cargar",
+      WORKER_FAILED: "El conversor falló. Inténtalo de nuevo",
+      ABORTED: "Cancelado",
+      CONVERSION_FAILED: "La conversión falló",
+    },
   },
 };
