@@ -158,6 +158,8 @@ export const en = {
     unsupported: "UNSUPPORTED FORMAT",
     download: "DOWNLOAD",
     retry: "RETRY",
+    cancel: "CANCEL",
+    cancelLabel: (name: string) => `Cancel converting ${name}`,
     convert: "CONVERT",
     remove: (name: string) => `Remove ${name}`,
     zip: (count: number) => `ZIP · ${count}`,

@@ -23,6 +23,10 @@ export function toAppError(caught: unknown): AppError {
   return { code: "CONVERSION_FAILED", detail: caught instanceof Error ? caught.message : undefined };
 }
 
+export function isAborted(caught: unknown): boolean {
+  return caught instanceof ConversionError && caught.code === "ABORTED";
+}
+
 /** Localized summary for the code. */
 export function errorSummary(t: Messages, error: AppError): string {
   return t.errors.codes[error.code];

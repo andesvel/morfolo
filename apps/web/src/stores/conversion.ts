@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { convert, identify, needsEngine, targetsFor } from "@morfolo/core";
 import { getMessages } from "../i18n/index.ts";
-import { errorText, toAppError } from "../lib/errors.ts";
+import { errorText, isAborted, toAppError } from "../lib/errors.ts";
 import type { AppError } from "../lib/errors.ts";
 import { paramsFor } from "../lib/format-options.ts";
 import { notify } from "../lib/notify.ts";
@@ -46,6 +46,8 @@ type ConversionStore = {
   setTargetAll: (to: string) => void;
   /** Converts the given jobs (all runnable ones when omitted). */
   requestStart: (ids?: readonly string[]) => Promise<void>;
+  /** Stops a queued or converting job; it goes back to ready, not to error. */
+  cancel: (id: string) => void;
   confirmGate: () => Promise<void>;
   cancelGate: () => void;
 };
@@ -84,6 +86,9 @@ export function sharedTargets(jobs: readonly Job[]): string[] {
   return first.targets.filter((to) => rest.every((job) => job.targets.includes(to)));
 }
 
+/** One per converting job; aborting it rejects that convert() with ABORTED. */
+const controllers = new Map<string, AbortController>();
+
 export const useConversion = create<ConversionStore>()((set, get) => {
   const patch = (id: string, next: Partial<Job>) =>
     set((state) => ({
@@ -106,10 +111,13 @@ export const useConversion = create<ConversionStore>()((set, get) => {
       const { id, to } = job;
 
       patch(id, { status: "converting", pct: null });
+      const controller = new AbortController();
+      controllers.set(id, controller);
       try {
         const params = paramsFor(to, formatValues(to));
-        const result = await convert({ file: job.file, from: job.from, to, params }, (pct) =>
-          patch(id, { pct }),
+        const result = await convert(
+          { file: job.file, from: job.from, to, params, signal: controller.signal },
+          (pct) => patch(id, { pct }),
         );
         const { nameSuffix, autoDownload } = useSettings.getState();
         const name = outputName(job.file.name, to, nameSuffix);
@@ -119,10 +127,16 @@ export const useConversion = create<ConversionStore>()((set, get) => {
         done += 1;
         if (autoDownload) download(url, name);
       } catch (caught) {
+        if (isAborted(caught)) {
+          patch(id, { status: "ready", pct: null });
+          continue;
+        }
         const error = toAppError(caught);
         patch(id, { status: "error", pct: null, error });
         failed += 1;
         notify.failed(job.file.name, errorText(getMessages(), error));
+      } finally {
+        controllers.delete(id);
       }
     }
 
@@ -260,5 +274,11 @@ export const useConversion = create<ConversionStore>()((set, get) => {
     },
 
     cancelGate: () => set({ gate: null }),
+
+    cancel: (id) => {
+      const job = get().jobs.find((item) => item.id === id);
+      if (job?.status === "queued") patch(id, { status: "ready" });
+      if (job?.status === "converting") controllers.get(id)?.abort();
+    },
   };
 });

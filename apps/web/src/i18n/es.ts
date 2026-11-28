@@ -153,6 +153,8 @@ export const es: Messages = {
     unsupported: "FORMATO NO ADMITIDO",
     download: "DESCARGAR",
     retry: "REINTENTAR",
+    cancel: "CANCELAR",
+    cancelLabel: (name) => `Cancelar la conversión de ${name}`,
     convert: "CONVERTIR",
     remove: (name) => `Quitar ${name}`,
     zip: (count) => `ZIP · ${count}`,
