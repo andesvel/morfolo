@@ -58,7 +58,7 @@ import { convert, identify, targetsFor } from "@morfolo/core";
 
 const from = identify(file); // "image/png"
 const targets = targetsFor(from); // ["image/jpeg", "image/png", "image/webp"]
-const webp = await convert({ file, to: "image/webp", params: { qualityValue: 0.8 } });
+const webp = await convert({ file, to: "image/webp", params: { quality: 0.8 } });
 ```
 
 API, engine and CSP notes, parameters and bundler setup: [packages/core/README.md](./packages/core/README.md).

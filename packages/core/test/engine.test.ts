@@ -51,6 +51,15 @@ describe("ffmpeg engine", { timeout: 120_000 }, () => {
     expect(out.size).toBeGreaterThan(0);
   });
 
+  it("picks the codec from params within the container", async () => {
+    const alac = await convert({ file: wavFixture(), to: "audio/mp4", params: { audioCodec: "alac" } });
+    const aac = await convert({ file: wavFixture(), to: "audio/mp4" });
+    // The sample description box names the codec by its fourcc.
+    const fourccs = async (blob: Blob) => new TextDecoder("latin1").decode(await blob.arrayBuffer());
+    expect(await fourccs(alac)).toContain("alac");
+    expect(await fourccs(aac)).toContain("mp4a");
+  });
+
   it("kills a running job on abort, then reloads for the next one", async () => {
     // ffmpeg reports audio progress only at the end, so abort on a timer.
     // Two minutes of audio take well over the delay to encode.

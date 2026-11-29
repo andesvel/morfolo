@@ -1,4 +1,4 @@
-import type { ConvertParams } from "@morfolo/core";
+import type { AnyParams, AudioChannelParams, TargetParams } from "@morfolo/core";
 import { en } from "../i18n/en.ts";
 import type { Messages } from "../i18n/en.ts";
 
@@ -40,7 +40,7 @@ export type OptionSpec = ChoiceSpec | RangeSpec;
 export type FormatSpec = {
   options: readonly OptionSpec[];
   lossless: (values: FormatValues) => boolean;
-  toParams: (values: FormatValues) => ConvertParams;
+  toParams: (values: FormatValues) => AnyParams;
   /** One line describing the output, e.g. "AAC · 192 KBPS · STEREO". */
   summary: (values: FormatValues) => string;
 };
@@ -137,8 +137,13 @@ function buildSpecs(m: FormatMessages): Readonly<Record<string, FormatSpec>> {
     return typeof value === "number" ? value : undefined;
   }
 
-  function audioExtras(values: FormatValues): ConvertParams {
-    return { sampleRate: num(values, "sampleRate") ?? null, channels: num(values, "channels") ?? null };
+  /** The stored value when it is one of `allowed`, so params stay within core's types. */
+  function pick<T extends OptionValue>(values: FormatValues, key: string, allowed: readonly T[]): T | undefined {
+    return allowed.find((value) => value === values[key]);
+  }
+
+  function audioExtras(values: FormatValues): AudioChannelParams {
+    return { sampleRate: num(values, "sampleRate"), channels: pick(values, "channels", [1, 2]) };
   }
 
   function audioExtrasSummary(values: FormatValues): string[] {
@@ -198,12 +203,13 @@ function buildSpecs(m: FormatMessages): Readonly<Record<string, FormatSpec>> {
         CHANNELS,
       ],
       lossless: () => false,
-      toParams: (values) => ({
-        audioCodec: String(values.codec),
-        ...(isOpus(values)
-          ? { bitrateKbps: num(values, "bitrate") ?? null, channels: num(values, "channels") ?? null }
-          : { audioQuality: num(values, "vorbisQuality") ?? null, ...audioExtras(values) }),
-      }),
+      toParams: (values) =>
+        ({
+          audioCodec: pick(values, "codec", ["libopus", "libvorbis"]),
+          ...(isOpus(values)
+            ? { bitrateKbps: num(values, "bitrate"), channels: pick(values, "channels", [1, 2]) }
+            : { vorbisQuality: num(values, "vorbisQuality"), ...audioExtras(values) }),
+        }) satisfies TargetParams["audio/ogg"],
       summary: (values) =>
         isOpus(values)
           ? join(["OPUS", `${num(values, "bitrate")} KBPS`, ...audioExtrasSummary({ channels: values.channels ?? null })])
@@ -217,7 +223,7 @@ function buildSpecs(m: FormatMessages): Readonly<Record<string, FormatSpec>> {
     "image/png": {
       options: [SCALE],
       lossless: () => true,
-      toParams: (values) => ({ scale: num(values, "scale") ?? 1 }),
+      toParams: (values) => ({ scale: num(values, "scale") }) satisfies TargetParams["image/png"],
       summary: (values) => join([S.lossless, scaleLabel(values)]),
     },
     "image/jpeg": {
@@ -238,20 +244,22 @@ function buildSpecs(m: FormatMessages): Readonly<Record<string, FormatSpec>> {
         },
       ],
       lossless: () => false,
-      toParams: (values) => ({
-        qualityValue: (num(values, "quality") ?? 90) / 100,
-        scale: num(values, "scale") ?? 1,
-        matte: String(values.matte),
-      }),
+      toParams: (values) =>
+        ({
+          quality: (num(values, "quality") ?? 90) / 100,
+          scale: num(values, "scale"),
+          matte: pick(values, "matte", ["white", "black"]),
+        }) satisfies TargetParams["image/jpeg"],
       summary: (values) => join([S.quality(num(values, "quality") ?? 90), scaleLabel(values)]),
     },
     "image/webp": {
       options: [IMAGE_QUALITY, SCALE],
       lossless: () => false,
-      toParams: (values) => ({
-        qualityValue: (num(values, "quality") ?? 90) / 100,
-        scale: num(values, "scale") ?? 1,
-      }),
+      toParams: (values) =>
+        ({
+          quality: (num(values, "quality") ?? 90) / 100,
+          scale: num(values, "scale"),
+        }) satisfies TargetParams["image/webp"],
       summary: (values) => join([S.quality(num(values, "quality") ?? 90), scaleLabel(values)]),
     },
 
@@ -289,13 +297,11 @@ function buildSpecs(m: FormatMessages): Readonly<Record<string, FormatSpec>> {
         CHANNELS,
       ],
       lossless: () => false,
-      toParams: (values) => ({
-        audioCodec: "libmp3lame",
-        ...(values.mode === "vbr"
-          ? { audioQuality: num(values, "vbrQuality") ?? null }
-          : { bitrateKbps: num(values, "bitrate") ?? null }),
-        ...audioExtras(values),
-      }),
+      toParams: (values) =>
+        ({
+          ...(values.mode === "vbr" ? { vbrQuality: num(values, "vbrQuality") } : { bitrateKbps: num(values, "bitrate") }),
+          ...audioExtras(values),
+        }) satisfies TargetParams["audio/mpeg"],
       summary: (values) =>
         join([
           "MP3",
@@ -312,7 +318,8 @@ function buildSpecs(m: FormatMessages): Readonly<Record<string, FormatSpec>> {
         CHANNELS,
       ],
       lossless: () => false,
-      toParams: (values) => ({ audioCodec: "aac", bitrateKbps: num(values, "bitrate") ?? null, ...audioExtras(values) }),
+      toParams: (values) =>
+        ({ bitrateKbps: num(values, "bitrate"), ...audioExtras(values) }) satisfies TargetParams["audio/aac"],
       summary: (values) => join(["AAC", `${num(values, "bitrate")} KBPS`, ...audioExtrasSummary(values)]),
     },
     "audio/mp4": {
@@ -336,11 +343,12 @@ function buildSpecs(m: FormatMessages): Readonly<Record<string, FormatSpec>> {
         CHANNELS,
       ],
       lossless: (values) => values.codec === "alac",
-      toParams: (values) => ({
-        audioCodec: String(values.codec),
-        ...(values.codec === "alac" ? {} : { bitrateKbps: num(values, "bitrate") ?? null }),
-        ...audioExtras(values),
-      }),
+      toParams: (values) =>
+        ({
+          audioCodec: pick(values, "codec", ["aac", "alac"]),
+          ...(values.codec === "alac" ? {} : { bitrateKbps: num(values, "bitrate") }),
+          ...audioExtras(values),
+        }) satisfies TargetParams["audio/mp4"],
       summary: (values) =>
         values.codec === "alac"
           ? join(["ALAC", S.lossless, ...audioExtrasSummary(values)])
@@ -366,11 +374,8 @@ function buildSpecs(m: FormatMessages): Readonly<Record<string, FormatSpec>> {
         CHANNELS,
       ],
       lossless: () => true,
-      toParams: (values) => ({
-        audioCodec: "flac",
-        compressionLevel: num(values, "compression") ?? null,
-        ...audioExtras(values),
-      }),
+      toParams: (values) =>
+        ({ compressionLevel: num(values, "compression"), ...audioExtras(values) }) satisfies TargetParams["audio/flac"],
       summary: (values) =>
         join(["FLAC", S.lossless, S.level(num(values, "compression") ?? 5), ...audioExtrasSummary(values)]),
     },
@@ -392,7 +397,11 @@ function buildSpecs(m: FormatMessages): Readonly<Record<string, FormatSpec>> {
         CHANNELS,
       ],
       lossless: () => true,
-      toParams: (values) => ({ audioCodec: String(values.depth), ...audioExtras(values) }),
+      toParams: (values) =>
+        ({
+          audioCodec: pick(values, "depth", ["pcm_s16le", "pcm_s24le", "pcm_f32le"]),
+          ...audioExtras(values),
+        }) satisfies TargetParams["audio/wav"],
       summary: (values) => {
         const depth = { pcm_s16le: C.bit16, pcm_s24le: C.bit24, pcm_f32le: C.bit32f }[String(values.depth)];
         return join(["PCM", depth, ...audioExtrasSummary(values)]);
@@ -445,14 +454,14 @@ function buildSpecs(m: FormatMessages): Readonly<Record<string, FormatSpec>> {
         }),
       ],
       lossless: () => false,
-      toParams: (values) => ({
-        videoCodec: String(values.codec),
-        crf: num(values, "crf") ?? null,
-        preset: String(values.preset),
-        dropAudio: values.audio === "drop",
-        audioCodec: "aac",
-        audioBitrateKbps: num(values, "audioBitrate") ?? null,
-      }),
+      toParams: (values) =>
+        ({
+          videoCodec: pick(values, "codec", ["libx264", "libx265"]),
+          crf: num(values, "crf"),
+          preset: pick(values, "preset", ["ultrafast", "veryfast", "medium"]),
+          dropAudio: values.audio === "drop",
+          audioBitrateKbps: values.audio === "drop" ? undefined : num(values, "audioBitrate"),
+        }) satisfies TargetParams["video/mp4"],
       summary: (values) =>
         join([
           values.codec === "libx265" ? "H.265" : "H.264",
@@ -505,15 +514,13 @@ function buildSpecs(m: FormatMessages): Readonly<Record<string, FormatSpec>> {
         AUDIO_TRACK,
       ],
       lossless: () => false,
-      toParams: (values) => ({
-        videoCodec: String(values.codec),
-        ...(values.codec === "libvpx-vp9"
-          ? { crf: num(values, "crf") ?? null }
-          : { bitrateKbps: num(values, "bitrate") ?? null }),
-        vpxSpeed: String(values.speed),
-        dropAudio: values.audio === "drop",
-        audioCodec: "libopus",
-      }),
+      toParams: (values) =>
+        ({
+          videoCodec: pick(values, "codec", ["libvpx-vp9", "libvpx"]),
+          ...(values.codec === "libvpx" ? { videoBitrateKbps: num(values, "bitrate") } : { crf: num(values, "crf") }),
+          speed: pick(values, "speed", ["fast", "good"]),
+          dropAudio: values.audio === "drop",
+        }) satisfies TargetParams["video/webm"],
       summary: (values) =>
         join([
           values.codec === "libvpx" ? `VP8 ${num(values, "bitrate")} KBPS` : `VP9 CRF ${num(values, "crf")}`,
@@ -537,12 +544,8 @@ function buildSpecs(m: FormatMessages): Readonly<Record<string, FormatSpec>> {
         AUDIO_TRACK,
       ],
       lossless: () => false,
-      toParams: (values) => ({
-        videoCodec: "libtheora",
-        videoQuality: num(values, "quality") ?? null,
-        dropAudio: values.audio === "drop",
-        audioCodec: "libvorbis",
-      }),
+      toParams: (values) =>
+        ({ videoQuality: num(values, "quality"), dropAudio: values.audio === "drop" }) satisfies TargetParams["video/ogg"],
       summary: (values) =>
         join(["THEORA", `Q${num(values, "quality")}`, values.audio === "drop" ? S.noAudio : S.vorbisAudio]),
     },
@@ -571,7 +574,7 @@ export function defaultsFor(mime: string): FormatValues {
 }
 
 /** Params for a conversion: locale-free, so stores can call it directly. */
-export function paramsFor(mime: string, values: FormatValues): ConvertParams {
+export function paramsFor(mime: string, values: FormatValues): AnyParams {
   return BASE_SPECS[mime]?.toParams(values) ?? {};
 }
 
