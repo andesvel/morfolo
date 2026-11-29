@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/andesvel/morfolo/compare/core-v0.2.0...core-v0.3.0) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core:** ConvertParams is removed (use TargetParams, ParamsFor or AnyParams). qualityValue is now quality; audioQuality splits into vbrQuality (MP3) and vorbisQuality; video bitrate is videoBitrateKbps; vpxSpeed is speed; video targets no longer take audioCodec. Invalid params reject with INVALID_PARAMS instead of being ignored.
+
+### Features
+
+* **core:** type and validate params per output format ([8ed92a8](https://github.com/andesvel/morfolo/commit/8ed92a8b6b3ab635a450417f996d54d52affcf64))
+
 ## [0.2.0](https://github.com/andesvel/morfolo/compare/core-v0.1.0...core-v0.2.0) (2026-11-19)
 
 

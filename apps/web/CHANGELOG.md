@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/andesvel/morfolo/compare/web-v0.2.0...web-v0.3.0) (2026-11-29)
+
+
+### Features
+
+* **web:** build conversion params with core's per-format types ([10a467e](https://github.com/andesvel/morfolo/commit/10a467e418a9049695d86746ea498345058c7be5))
+
 ## [0.2.0](https://github.com/andesvel/morfolo/compare/web-v0.1.2...web-v0.2.0) (2026-11-28)
 
 
