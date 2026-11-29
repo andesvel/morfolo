@@ -1,4 +1,5 @@
-import type { ConversionErrorCode, ConvertParams } from "../types.ts";
+import type { AdapterParams } from "../params.ts";
+import type { ConversionErrorCode } from "../types.ts";
 
 export type WorkerRequest = {
   id: string;
@@ -6,7 +7,7 @@ export type WorkerRequest = {
   file: Blob;
   to: string;
   from?: string;
-  params?: ConvertParams;
+  params?: AdapterParams;
 };
 
 export type WorkerSuccess = {

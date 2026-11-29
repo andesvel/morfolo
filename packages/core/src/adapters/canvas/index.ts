@@ -32,9 +32,7 @@ export const canvasAdapters: readonly ConversionAdapter[] = [
       const blob = await canvas.convertToBlob({
         type: to,
         quality:
-          typeof params?.qualityValue === "number"
-            ? params.qualityValue
-            : undefined,
+          typeof params?.quality === "number" ? params.quality : undefined,
       });
       onProgress?.(100);
       return blob;

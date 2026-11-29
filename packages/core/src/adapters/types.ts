@@ -1,4 +1,4 @@
-import type { ConvertParams } from "../types.ts";
+import type { AdapterParams } from "../params.ts";
 
 export type AdapterKind = "canvas" | "wasm";
 
@@ -17,7 +17,7 @@ export type ConversionAdapter = {
   convert(
     file: Blob,
     to: string,
-    params?: ConvertParams,
+    params?: AdapterParams,
     onProgress?: (pct: number) => void,
     signal?: AbortSignal,
   ): Promise<Blob>;
