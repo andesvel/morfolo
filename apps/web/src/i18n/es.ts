@@ -349,6 +349,7 @@ export const es: Messages = {
     codes: {
       UNKNOWN_SOURCE: "Formato de origen desconocido",
       UNSUPPORTED_FORMAT: "Esta conversión no está soportada",
+      INVALID_PARAMS: "Opciones no válidas para este formato",
       INPUT_TOO_LARGE: "Archivo demasiado grande para el motor (máx. 2 GB)",
       ENGINE_LOAD_FAILED: "El motor ffmpeg no se pudo cargar",
       WORKER_FAILED: "El conversor falló. Inténtalo de nuevo",

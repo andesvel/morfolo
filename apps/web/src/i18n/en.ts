@@ -355,6 +355,7 @@ export const en = {
     codes: {
       UNKNOWN_SOURCE: "Unknown source format",
       UNSUPPORTED_FORMAT: "This conversion is not supported",
+      INVALID_PARAMS: "Invalid options for this format",
       INPUT_TOO_LARGE: "File too large for the engine (max 2 GB)",
       ENGINE_LOAD_FAILED: "The ffmpeg engine could not load",
       WORKER_FAILED: "The converter crashed. Try again",

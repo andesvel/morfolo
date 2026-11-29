@@ -5,6 +5,7 @@ import type { Messages } from "../i18n/en.ts";
 /** Codes whose raw message carries engine output worth showing (never translated). */
 const WITH_DETAIL: ReadonlySet<ConversionErrorCode> = new Set([
   "CONVERSION_FAILED",
+  "INVALID_PARAMS",
   "ENGINE_LOAD_FAILED",
   "WORKER_FAILED",
 ]);
