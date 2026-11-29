@@ -21,7 +21,7 @@ const from = identify(file); // "image/png", or undefined if unsupported
 const targets = targetsFor(from); // ["image/jpeg", "image/png", "image/webp"]
 
 const webp = await convert(
-  { file, to: "image/webp", params: { qualityValue: 0.8 } },
+  { file, to: "image/webp", params: { quality: 0.8 } },
   (pct) => console.log(`${pct}%`),
 );
 ```
@@ -69,16 +69,37 @@ If your site sets a Content Security Policy, allow the core's origin in `connect
 
 ### Parameters
 
-`params` is a flat object. Unknown keys are ignored, and codec names outside an allowlist are dropped, so ffmpeg falls back to the container default.
+`params` is typed per output format (`TargetParams`). With a literal `to`, TypeScript checks the keys and values; with a `to` known only at runtime it accepts any format's params. Either way they are validated before converting: an unknown key, a value out of range or a conflicting pair rejects with `INVALID_PARAMS`, and the message names the key. Leave a key out (or `undefined`) to get the encoder's default.
+
+```ts
+await convert({ file, to: "video/mp4", params: { videoCodec: "libx265", crf: 26, preset: "veryfast" } });
+```
 
 | Target | Keys |
 |---|---|
-| JPEG, WEBP | `qualityValue` (0 to 1), `scale` (0 to 1), `matte` (`"white"`, `"black"`; JPEG only) |
-| PNG | `scale` |
-| Audio | `audioCodec`, `bitrateKbps`, `audioQuality`, `compressionLevel`, `sampleRate`, `channels` |
-| Video | `videoCodec`, `crf`, `bitrateKbps`, `videoQuality`, `preset`, `vpxSpeed`, `dropAudio`, `audioCodec`, `audioBitrateKbps` |
+| PNG | `scale` (above 0, up to 1) |
+| JPEG | `quality` (0 to 1), `scale`, `matte` (`"white"`, `"black"`) |
+| WEBP | `quality`, `scale` |
+| MP3 | `bitrateKbps` (8 to 320) or `vbrQuality` (0 to 9), not both |
+| AAC | `bitrateKbps` (8 to 512) |
+| M4A | `audioCodec` (`"aac"`, `"alac"`), `bitrateKbps` (AAC only) |
+| OGG, WEBA | `audioCodec` (`"libvorbis"`, `"libopus"`; default Vorbis for OGG, Opus for WEBA), `bitrateKbps`, `vorbisQuality` (0 to 10, Vorbis only) |
+| FLAC | `compressionLevel` (0 to 12) |
+| WAV | `audioCodec` (`"pcm_s16le"`, `"pcm_s24le"`, `"pcm_f32le"`) |
+| MP4 | `videoCodec` (`"libx264"`, `"libx265"`), `crf` (0 to 51), `preset`, `videoBitrateKbps`, `dropAudio`, `audioBitrateKbps` |
+| WEBM | `videoCodec` (`"libvpx-vp9"`, `"libvpx"`), `crf` (0 to 63), `videoBitrateKbps`, `speed` (`"fast"`, `"good"`), `dropAudio`, `audioBitrateKbps` |
+| OGV | `videoQuality` (0 to 10), `dropAudio`, `audioBitrateKbps` |
 
-Typed per-format parameters are planned before 1.0.
+Every audio target also takes `sampleRate` (Hz) and `channels` (`1`, `2`); Opus only encodes at 8, 12, 16, 24 or 48 kHz. The audio track of a video uses the container's codec (AAC for MP4, Opus for WEBM, Vorbis for OGV).
+
+#### Migrating from 0.2
+
+- `qualityValue` is now `quality`.
+- MP3 VBR uses `vbrQuality`, and Vorbis `vorbisQuality`, instead of `audioQuality`.
+- Video bitrate is `videoBitrateKbps`; `bitrateKbps` is audio only.
+- `vpxSpeed` is `speed`. Video targets no longer take `audioCodec`.
+- `ConvertParams` is gone: use `TargetParams["image/jpeg"]`, `ParamsFor<T>` or `AnyParams`.
+- Bad params used to be dropped silently; they now reject with `INVALID_PARAMS`.
 
 ### Errors
 
@@ -88,6 +109,7 @@ Failures reject with a `ConversionError`. Match on its `code` (typed as `Convers
 |---|---|
 | `UNKNOWN_SOURCE` | The file has no type and no `from` was given |
 | `UNSUPPORTED_FORMAT` | No adapter converts this pair |
+| `INVALID_PARAMS` | A `params` key or value is wrong for the target format |
 | `INPUT_TOO_LARGE` | The file is over the engine's limit (2 GiB for ffmpeg), checked before downloading anything |
 | `ENGINE_LOAD_FAILED` | The ffmpeg core could not be downloaded or started |
 | `WORKER_FAILED` | The conversion worker crashed |

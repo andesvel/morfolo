@@ -4,7 +4,7 @@ import { canonicalize, extensionFor } from "../../formats.ts";
 import { abortError } from "../../shared.ts";
 import { ConversionError } from "../../types.ts";
 import type { ConversionAdapter } from "../types.ts";
-import type { ConvertParams } from "../../types.ts";
+import type { AdapterParams } from "../../params.ts";
 
 // The one pinned core version; configureEngine can override it per app.
 const FFMPEG_CORE_VERSION = "0.12.9";
@@ -68,91 +68,70 @@ function extensionForFile(mime: string): string {
   return ext;
 }
 
-const AUDIO_CODECS = new Set([
-  "libmp3lame",
-  "aac",
-  "alac",
-  "flac",
-  "libvorbis",
-  "libopus",
-  "pcm_s16le",
-  "pcm_s24le",
-  "pcm_f32le",
-]);
-const VIDEO_CODECS = new Set(["libx264", "libx265", "libvpx", "libvpx-vp9", "libtheora"]);
-const X26X_PRESETS = new Set(["ultrafast", "superfast", "veryfast", "faster", "fast", "medium"]);
+/** Codecs ffmpeg would otherwise pick per container, made explicit so results never depend on the build. */
+const DEFAULT_CODECS: Readonly<Record<string, { video?: string; audio: string }>> = {
+  "audio/mpeg": { audio: "libmp3lame" },
+  "audio/aac": { audio: "aac" },
+  "audio/mp4": { audio: "aac" },
+  "audio/ogg": { audio: "libvorbis" },
+  "audio/webm": { audio: "libopus" },
+  "audio/flac": { audio: "flac" },
+  "audio/wav": { audio: "pcm_s16le" },
+  "video/mp4": { video: "libx264", audio: "aac" },
+  "video/webm": { video: "libvpx-vp9", audio: "libopus" },
+  "video/ogg": { video: "libtheora", audio: "libvorbis" },
+};
 
-function num(params: ConvertParams, key: string): number | undefined {
+function num(params: AdapterParams, key: string): number | undefined {
   const value = params[key];
-  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+  return typeof value === "number" ? value : undefined;
 }
 
-function str(params: ConvertParams, key: string, allowed: ReadonlySet<string>): string | undefined {
+function str(params: AdapterParams, key: string): string | undefined {
   const value = params[key];
-  return typeof value === "string" && allowed.has(value) ? value : undefined;
+  return typeof value === "string" ? value : undefined;
 }
 
-/**
- * Maps ConvertParams to ffmpeg flags. Unknown keys and values outside the
- * allowlists are ignored, so ffmpeg falls back to the container defaults.
- */
-function flagArgs(to: string, params?: ConvertParams): string[] {
-  if (!params) {
-    return [];
-  }
-
+/** Maps params (already checked by validateParams for this target) to ffmpeg flags. */
+function flagArgs(to: string, params: AdapterParams = {}): string[] {
+  const defaults = DEFAULT_CODECS[to];
   const args: string[] = [];
-  const isVideo = to.startsWith("video/");
+  const add = (flag: string, value: string | number | undefined) => {
+    if (value !== undefined) args.push(flag, String(value));
+  };
 
-  const videoCodec = isVideo ? str(params, "videoCodec", VIDEO_CODECS) : undefined;
-  const audioCodec = str(params, "audioCodec", AUDIO_CODECS);
-
-  if (videoCodec) args.push("-c:v", videoCodec);
-
-  if (isVideo) {
-    const bitrate = num(params, "bitrateKbps");
+  if (defaults?.video) {
+    const videoCodec = str(params, "videoCodec") ?? defaults.video;
+    const bitrate = num(params, "videoBitrateKbps");
     const crf = num(params, "crf");
-    const quality = num(params, "videoQuality");
-    const preset = str(params, "preset", X26X_PRESETS);
-
-    if (bitrate !== undefined) args.push("-b:v", `${bitrate}k`);
-    if (crf !== undefined) {
-      args.push("-crf", String(crf));
-      // VP9 needs a zero target bitrate for constant-quality mode.
-      if (videoCodec === "libvpx-vp9" && bitrate === undefined) args.push("-b:v", "0");
-    }
-    if (quality !== undefined) args.push("-q:v", String(quality));
-    if (preset && (videoCodec === "libx264" || videoCodec === "libx265")) {
-      args.push("-preset", preset);
-    }
-    if (videoCodec === "libvpx" || videoCodec === "libvpx-vp9") {
-      const fast = params.vpxSpeed === "fast";
+    args.push("-c:v", videoCodec);
+    add("-b:v", bitrate === undefined ? undefined : `${bitrate}k`);
+    add("-crf", crf);
+    // VP9 needs a zero target bitrate for constant-quality mode.
+    if (videoCodec === "libvpx-vp9" && crf !== undefined && bitrate === undefined) args.push("-b:v", "0");
+    add("-q:v", num(params, "videoQuality"));
+    add("-preset", str(params, "preset"));
+    if (videoCodec.startsWith("libvpx")) {
+      const fast = params.speed === "fast";
       args.push("-deadline", fast ? "realtime" : "good", "-cpu-used", fast ? "8" : "4");
     }
-
     if (params.dropAudio === true) {
       args.push("-an");
       return args;
     }
+    args.push("-c:a", defaults.audio);
+    const audioBitrate = num(params, "audioBitrateKbps");
+    add("-b:a", audioBitrate === undefined ? undefined : `${audioBitrate}k`);
+    return args;
   }
 
-  if (audioCodec) args.push("-c:a", audioCodec);
-
-  const audioBitrate = num(params, isVideo ? "audioBitrateKbps" : "bitrateKbps");
-  if (audioBitrate !== undefined) args.push("-b:a", `${audioBitrate}k`);
-
-  const audioQuality = num(params, "audioQuality");
-  if (audioQuality !== undefined) args.push("-q:a", String(audioQuality));
-
-  const compression = num(params, "compressionLevel");
-  if (compression !== undefined) args.push("-compression_level", String(compression));
-
-  const sampleRate = num(params, "sampleRate");
-  if (sampleRate !== undefined) args.push("-ar", String(sampleRate));
-
-  const channels = num(params, "channels");
-  if (channels !== undefined) args.push("-ac", String(channels));
-
+  if (defaults) args.push("-c:a", str(params, "audioCodec") ?? defaults.audio);
+  const bitrate = num(params, "bitrateKbps");
+  add("-b:a", bitrate === undefined ? undefined : `${bitrate}k`);
+  add("-q:a", num(params, "vbrQuality") ?? num(params, "vorbisQuality"));
+  add("-compression_level", num(params, "compressionLevel"));
+  add("-ar", num(params, "sampleRate"));
+  add("-ac", num(params, "channels"));
   return args;
 }
 

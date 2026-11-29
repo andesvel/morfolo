@@ -1,4 +1,6 @@
 import { wasmAdapters } from "./adapters/wasm/index.ts";
+import { validateParams } from "./params.ts";
+import type { AdapterParams } from "./params.ts";
 import { findAdapter, registerAdapter } from "./registry.ts";
 import { abortError, sourceFormat, toConversionError, untilAborted } from "./shared.ts";
 import { ConversionError } from "./types.ts";
@@ -18,13 +20,14 @@ for (const adapter of wasmAdapters) {
   registerAdapter(adapter);
 }
 
-export async function convert(
-  input: ConvertInput,
+export async function convert<T extends string>(
+  input: ConvertInput<T>,
   onProgress?: (pct: number) => void,
 ): Promise<Blob> {
   const { signal } = input;
   if (signal?.aborted) throw abortError(signal);
   const from = sourceFormat(input.file, input.from);
+  const params = validateParams(input.to, input.params);
   const adapter = findAdapter(from, input.to);
 
   if (adapter?.maxInputBytes !== undefined && input.file.size > adapter.maxInputBytes) {
@@ -39,18 +42,19 @@ export async function convert(
       // The load is shared: aborting stops waiting for it, not the download.
       await untilAborted(adapter.load?.() ?? Promise.resolve(), signal);
       // Also rejects at once when the job is still queued behind another one.
-      return await untilAborted(adapter.convert(input.file, input.to, input.params, onProgress, signal), signal);
+      return await untilAborted(adapter.convert(input.file, input.to, params, onProgress, signal), signal);
     } catch (caught) {
       throw toConversionError(caught);
     }
   }
 
-  return requestWorkerConversion(input, from, onProgress);
+  return requestWorkerConversion(input, from, params, onProgress);
 }
 
 function requestWorkerConversion(
-  input: ConvertInput,
+  input: Pick<ConvertInput, "file" | "to" | "signal">,
   from: string,
+  params: AdapterParams | undefined,
   onProgress?: (pct: number) => void,
 ): Promise<Blob> {
   const id = crypto.randomUUID();
@@ -60,7 +64,7 @@ function requestWorkerConversion(
     file: input.file,
     to: input.to,
     from,
-    params: input.params,
+    params,
   };
 
   // On abort the job is forgotten: the worker finishes the image, and its reply is dropped.
