@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0](https://github.com/andesvel/morfolo/compare/web-v0.1.2...web-v0.2.0) (2026-11-28)
+
+
+### Features
+
+* **web:** cancel conversions and show errors by code ([786814e](https://github.com/andesvel/morfolo/commit/786814ec107b256bf1b97d6d19ea6012fde19cbd))
+* **web:** cancel queued and running conversions ([d5de8e3](https://github.com/andesvel/morfolo/commit/d5de8e38394ce3fd9cfbca1b6189f52caa3dce97))
+* **web:** show conversion errors by code in the current locale ([8499340](https://github.com/andesvel/morfolo/commit/849934008dc3a031fe99a46472c5ca59d52f8910))
+
 ## [0.1.2](https://github.com/andesvel/morfolo/compare/web-v0.1.1...web-v0.1.2) (2026-11-19)
 
 
