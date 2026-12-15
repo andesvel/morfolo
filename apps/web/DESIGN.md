@@ -5,6 +5,12 @@ Tokens live in src/styles/tokens.css. Never hardcode values.
 ## Direction
 Swiss grid + raw brutalism. Take from Swiss: a visible hairline grid (4 columns over max-w-6xl, `--color-rule`), asymmetric indented display type, big section numbers (01 / 02 / 03), hollow ghost type behind heroes (`.text-ghost`). Take from brutalism/cyber: the page as a grid of bordered cells, mono metadata in cell corners, corner brackets on the drop zone, registration crosses, one signal block per view.
 
+## Logo
+- The mark is a hollow square that comes out solid: two 8-unit squares on a 16-unit grid, corner to corner, with a 2-unit border on the hollow one. Hollow is ink, solid is signal.
+- `public/favicon.svg` is the source and follows the OS theme. `favicon.ico` and `apple-touch-icon.png` cannot, so they carry a fixed light tile.
+- In the header it sits left of the wordmark (`components/layout/Mark.tsx`). Nowhere else in the app.
+- Never rotate it, round it, add a gap between the squares or change which one is filled.
+
 ## Grid alignment
 - The background grid (GridLines) is 4 columns over max-w-6xl: a left hairline per column plus a right one on the last.
 - Views use the full max-w-6xl width with NO horizontal padding on the container. Text blocks add `GUTTER` (lib/grid.ts); bordered blocks run edge to edge.
