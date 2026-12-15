@@ -8,12 +8,15 @@ import {
   isEngineCached,
   warmupEngine,
 } from "../src/index.ts";
-import { wavFixture } from "./helpers.ts";
+import { wavFixture, webmFixture } from "./helpers.ts";
 
 // These tests download the ffmpeg core (~32 MB) once, from jsDelivr: a
 // non-default origin, which is what configureEngine exists for.
 const VERSION = "0.12.9";
 const MIRROR = `https://cdn.jsdelivr.net/npm/@ffmpeg/core@${VERSION}/dist/esm/`;
+
+/** Containers name their codecs in plain ASCII. */
+const latin1 = async (blob: Blob) => new TextDecoder("latin1").decode(await blob.arrayBuffer());
 
 afterAll(async () => {
   await clearEngineCache();
@@ -55,9 +58,25 @@ describe("ffmpeg engine", { timeout: 120_000 }, () => {
     const alac = await convert({ file: wavFixture(), to: "audio/mp4", params: { audioCodec: "alac" } });
     const aac = await convert({ file: wavFixture(), to: "audio/mp4" });
     // The sample description box names the codec by its fourcc.
-    const fourccs = async (blob: Blob) => new TextDecoder("latin1").decode(await blob.arrayBuffer());
-    expect(await fourccs(alac)).toContain("alac");
-    expect(await fourccs(aac)).toContain("mp4a");
+    expect(await latin1(alac)).toContain("alac");
+    expect(await latin1(aac)).toContain("mp4a");
+  });
+
+  // Stereo Opus and VP9 need more stack than the published core has.
+  it("encodes stereo Opus", async () => {
+    const file = wavFixture(1, 48_000, 2);
+    for (const bitrateKbps of [16, 64, 256]) {
+      const out = await convert({ file, to: "audio/ogg", params: { audioCodec: "libopus", bitrateKbps } });
+      expect(out.size).toBeGreaterThan(0);
+    }
+  });
+
+  it("encodes VP9 at both speeds", async () => {
+    const file = await convert({ file: await webmFixture(), to: "video/mp4" });
+    for (const speed of ["good", "fast"] as const) {
+      const out = await convert({ file, to: "video/webm", params: { speed } });
+      expect(await latin1(out)).toContain("V_VP9");
+    }
   });
 
   it("drops a crashed core, so the next job gets a clean one", async () => {
