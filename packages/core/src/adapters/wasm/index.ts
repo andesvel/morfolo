@@ -126,6 +126,8 @@ function flagArgs(to: string, params: AdapterParams = {}): string[] {
   }
 
   if (defaults) args.push("-c:a", str(params, "audioCodec") ?? defaults.audio);
+  // ffmpeg doesn't know .weba, and the WebM muxer would keep a video track or cover art.
+  if (to === "audio/webm") args.push("-vn", "-f", "webm");
   const bitrate = num(params, "bitrateKbps");
   add("-b:a", bitrate === undefined ? undefined : `${bitrate}k`);
   add("-q:a", num(params, "vbrQuality") ?? num(params, "vorbisQuality"));
@@ -283,21 +285,40 @@ async function download(url: string, mime: string, tracker: (event: DownloadEven
   return new Blob(chunks, { type: mime });
 }
 
+// What upstream's build script sets "to support libopus"; no published core has it yet.
+const STACK_BYTES = 5 * 1024 ** 2;
+const RUN_FFMPEG = 'Module["_ffmpeg"](';
+
+/**
+ * The published core runs on a 64 KiB stack. Stereo libopus needs about 73 KiB
+ * and libvpx-vp9 up to 79, so both overwrite ffmpeg's globals and crash with
+ * "memory access out of bounds". This points the stack at a larger heap block
+ * before each run. A core without the expected call loads unchanged.
+ */
+function growStack(js: string): string {
+  const top = `Module["morfoloStackTop"]??=(_malloc(${STACK_BYTES})+${STACK_BYTES})&-16`;
+  return js.replace(RUN_FFMPEG, `stackRestore(${top}),${RUN_FFMPEG}`);
+}
+
 /**
  * Blob URL for a core file: served from Cache Storage when present,
- * otherwise downloaded once and stored for next time.
+ * otherwise downloaded once and stored for next time, always as published:
+ * `patch` only applies to the copy that runs.
  */
 async function coreBlobURL(
   url: string,
   mime: string,
   tracker: (event: DownloadEvent) => void,
+  patch?: (source: string) => string,
 ): Promise<string> {
+  const toURL = async (blob: Blob) =>
+    URL.createObjectURL(new Blob([patch ? patch(await blob.text()) : blob], { type: mime }));
   const cache = cacheAvailable() ? await caches.open(files.cache) : undefined;
   const hit = await cache?.match(url);
   if (hit) {
     const blob = await hit.blob();
     tracker({ url, total: blob.size, received: blob.size });
-    return URL.createObjectURL(new Blob([blob], { type: mime }));
+    return toURL(blob);
   }
 
   const blob = await download(url, mime, tracker);
@@ -308,7 +329,7 @@ async function coreBlobURL(
       // Quota or private mode: the engine still loads, it just won't be cached.
     }
   }
-  return URL.createObjectURL(blob);
+  return toURL(blob);
 }
 
 async function ensureLoaded(): Promise<void> {
@@ -317,7 +338,7 @@ async function ensureLoaded(): Promise<void> {
     loadPromise = (async () => {
       const tracker = createDownloadTracker([files.js, files.wasm]);
       const [coreURL, wasmURL] = await Promise.all([
-        coreBlobURL(files.js, "text/javascript", tracker),
+        coreBlobURL(files.js, "text/javascript", tracker, growStack),
         coreBlobURL(files.wasm, "application/wasm", tracker),
       ]);
       await ffmpeg.load({ coreURL, wasmURL });
@@ -386,7 +407,8 @@ export const wasmAdapters: readonly ConversionAdapter[] = [
           }
         };
 
-        // ffmpeg can't stop a running exec: kill the core. The next job reloads it from cache.
+        // Drops the core, which is also the only way to stop a running exec.
+        // The next job reloads it from cache.
         const kill = () => {
           ffmpeg.terminate();
           engine = "idle";
@@ -401,12 +423,14 @@ export const wasmAdapters: readonly ConversionAdapter[] = [
             new Uint8Array(await file.arrayBuffer()),
           );
 
-          const exitCode = await ffmpeg.exec([
-            "-i",
-            inputPath,
-            ...flagArgs(to, params),
-            outputPath,
-          ]);
+          const exitCode = await ffmpeg
+            .exec(["-i", inputPath, ...flagArgs(to, params), outputPath])
+            .catch((caught: unknown) => {
+              // Bad files end in an exit code; a rejection means the core itself
+              // crashed and its memory is corrupt, so every later job would fail too.
+              if (!signal?.aborted) kill();
+              throw caught;
+            });
 
           if (exitCode !== 0) {
             const tail = logTail.slice(-5).join(" | ");
