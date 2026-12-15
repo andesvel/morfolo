@@ -8,6 +8,7 @@ Swiss grid + raw brutalism. Take from Swiss: a visible hairline grid (4 columns 
 ## Logo
 - The mark is a hollow square that comes out solid: two 8-unit squares on a 16-unit grid, corner to corner, with a 2-unit border on the hollow one. Hollow is ink, solid is signal.
 - `public/favicon.svg` is the source and follows the OS theme. `favicon.ico` and `apple-touch-icon.png` cannot, so they carry a fixed light tile.
+- In the header it sits left of the wordmark (`components/layout/Mark.tsx`). Nowhere else in the app.
 - Never rotate it, round it, add a gap between the squares or change which one is filled.
 
 ## Grid alignment
