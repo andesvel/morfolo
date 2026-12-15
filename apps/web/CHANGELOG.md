@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0](https://github.com/andesvel/morfolo/compare/web-v0.3.0...web-v0.4.0) (2026-12-15)
+
+
+### Features
+
+* **web:** add the Morfolo logo and link previews ([90c0626](https://github.com/andesvel/morfolo/commit/90c0626b63ecdb6eb8e574b20b71414d733623bb))
+* **web:** describe the app in link previews ([80d262c](https://github.com/andesvel/morfolo/commit/80d262c1894917dd5dfad78d2571a1f37ce8f487))
+* **web:** Morfolo logo and link previews ([2e2dc80](https://github.com/andesvel/morfolo/commit/2e2dc8000870c5348dcaa8bd28ee68d39cd106b4))
+* **web:** replace the template favicon with the Morfolo mark ([1c64f22](https://github.com/andesvel/morfolo/commit/1c64f222648f7d66a4e194811b53ff46845ff64a))
+* **web:** show the mark next to the wordmark in the header ([c66803d](https://github.com/andesvel/morfolo/commit/c66803d5740d546213d3723bfe8ebd1f612b3b40))
+
 ## [0.3.0](https://github.com/andesvel/morfolo/compare/web-v0.2.0...web-v0.3.0) (2026-11-29)
 
 
