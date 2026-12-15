@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import {
   ConversionError,
   clearEngineCache,
@@ -58,6 +58,25 @@ describe("ffmpeg engine", { timeout: 120_000 }, () => {
     const fourccs = async (blob: Blob) => new TextDecoder("latin1").decode(await blob.arrayBuffer());
     expect(await fourccs(alac)).toContain("alac");
     expect(await fourccs(aac)).toContain("mp4a");
+  });
+
+  it("drops a crashed core, so the next job gets a clean one", async () => {
+    // A broken EXEC message makes the core's worker throw, as a WebAssembly trap does.
+    const postMessage = Worker.prototype.postMessage;
+    const spy = vi.spyOn(Worker.prototype, "postMessage").mockImplementation(function (
+      this: Worker,
+      message: { type?: string },
+    ) {
+      postMessage.call(this, message.type === "EXEC" ? { ...message, data: { args: null } } : message);
+    });
+    const error = await convert({ file: wavFixture(), to: "audio/mpeg" })
+      .catch((caught: unknown) => caught)
+      .finally(() => spy.mockRestore());
+    expect((error as ConversionError).code).toBe("CONVERSION_FAILED");
+    expect(engineStatus()).toBe("idle");
+
+    expect((await convert({ file: wavFixture(), to: "audio/mpeg" })).size).toBeGreaterThan(0);
+    expect(engineStatus()).toBe("ready");
   });
 
   it("kills a running job on abort, then reloads for the next one", async () => {

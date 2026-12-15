@@ -386,7 +386,8 @@ export const wasmAdapters: readonly ConversionAdapter[] = [
           }
         };
 
-        // ffmpeg can't stop a running exec: kill the core. The next job reloads it from cache.
+        // Drops the core, which is also the only way to stop a running exec.
+        // The next job reloads it from cache.
         const kill = () => {
           ffmpeg.terminate();
           engine = "idle";
@@ -401,12 +402,14 @@ export const wasmAdapters: readonly ConversionAdapter[] = [
             new Uint8Array(await file.arrayBuffer()),
           );
 
-          const exitCode = await ffmpeg.exec([
-            "-i",
-            inputPath,
-            ...flagArgs(to, params),
-            outputPath,
-          ]);
+          const exitCode = await ffmpeg
+            .exec(["-i", inputPath, ...flagArgs(to, params), outputPath])
+            .catch((caught: unknown) => {
+              // Bad files end in an exit code; a rejection means the core itself
+              // crashed and its memory is corrupt, so every later job would fail too.
+              if (!signal?.aborted) kill();
+              throw caught;
+            });
 
           if (exitCode !== 0) {
             const tail = logTail.slice(-5).join(" | ");
