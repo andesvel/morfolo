@@ -126,6 +126,8 @@ function flagArgs(to: string, params: AdapterParams = {}): string[] {
   }
 
   if (defaults) args.push("-c:a", str(params, "audioCodec") ?? defaults.audio);
+  // ffmpeg doesn't know .weba, and the WebM muxer would keep a video track or cover art.
+  if (to === "audio/webm") args.push("-vn", "-f", "webm");
   const bitrate = num(params, "bitrateKbps");
   add("-b:a", bitrate === undefined ? undefined : `${bitrate}k`);
   add("-q:a", num(params, "vbrQuality") ?? num(params, "vorbisQuality"));

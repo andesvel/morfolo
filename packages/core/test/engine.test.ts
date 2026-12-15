@@ -79,6 +79,15 @@ describe("ffmpeg engine", { timeout: 120_000 }, () => {
     }
   });
 
+  it("writes WEBA with audio only, even from a video", async () => {
+    const opus = await latin1(await convert({ file: wavFixture(), to: "audio/webm" }));
+    expect(opus).toContain("A_OPUS");
+
+    // With no audio track there is nothing to write: it must fail, not keep the video.
+    const silent = await convert({ file: await webmFixture(), to: "audio/webm" }).catch((caught: unknown) => caught);
+    expect((silent as ConversionError).code).toBe("CONVERSION_FAILED");
+  });
+
   it("drops a crashed core, so the next job gets a clean one", async () => {
     // A broken EXEC message makes the core's worker throw, as a WebAssembly trap does.
     const postMessage = Worker.prototype.postMessage;
