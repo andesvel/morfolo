@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo/mark-dark.svg">
+  <img alt="" src="docs/logo/mark-light.svg" width="64" height="64">
+</picture>
+
 # Morfolo
 
 **Convert images, audio and video in your browser. Files stay on your device.**
