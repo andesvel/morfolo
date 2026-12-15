@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.1](https://github.com/andesvel/morfolo/compare/core-v0.3.0...core-v0.3.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **core:** make WEBA output work ([061385f](https://github.com/andesvel/morfolo/commit/061385ff3026b531ad1ed962311e4daa626b3880))
+* **core:** Opus, VP9 and WEBA conversions ([b53bb51](https://github.com/andesvel/morfolo/commit/b53bb511dba0b36d1b5c97e90f5b79f4b7758a10))
+* **core:** Opus, VP9 and WEBA conversions, and engine recovery after a crash ([4594eb7](https://github.com/andesvel/morfolo/commit/4594eb7ef7127237a046507ee359a4245c93766d))
+* **core:** reload the ffmpeg engine after it crashes ([013aab9](https://github.com/andesvel/morfolo/commit/013aab944018a359c0bef38b681486f5e2288c43))
+* **core:** run ffmpeg on a 5 MiB stack so Opus and VP9 stop crashing ([b012a76](https://github.com/andesvel/morfolo/commit/b012a765b6f1719fa6dc9e67b7d62fc8163b8358))
+
 ## [0.3.0](https://github.com/andesvel/morfolo/compare/core-v0.2.0...core-v0.3.0) (2026-11-29)
 
 
