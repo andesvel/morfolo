@@ -6,6 +6,7 @@ import { pad2 } from "../../lib/format.ts";
 import { useConversion } from "../../stores/conversion.ts";
 import { useEngine } from "../../stores/engine.ts";
 import { GithubMark } from "./GithubMark.tsx";
+import { Mark } from "./Mark.tsx";
 import { LocaleToggle, ThemeToggle } from "./Preferences.tsx";
 import { RegisterMarks } from "./RegisterMarks.tsx";
 
@@ -51,6 +52,7 @@ export function Header() {
           >
             {/* On the logo cell's bottom-left corner: the first grid line meeting the header rule, on every view. */}
             <RegisterMarks at={["0"]} edge="bottom" />
+            <Mark className="mr-3 size-6" />
             MORFOLO<span className="text-signal">.</span>
           </Link>
           <nav aria-label={t.header.navLabel} className="grid grid-cols-3 border-l border-ink md:col-span-2">
