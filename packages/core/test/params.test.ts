@@ -56,8 +56,8 @@ describe("params validation", () => {
   });
 
   it("accepts undefined values as left out", async () => {
-    const out = await convert({ file: await pngFixture(), to: "image/webp", params: { quality: undefined } });
-    expect(out.type).toBe("image/webp");
+    const out = await convert({ file: await pngFixture(), to: "image/jpeg", params: { quality: undefined } });
+    expect(out.type).toBe("image/jpeg");
   });
 
   it("rejects out-of-range numbers, wrong choices and unknown keys with INVALID_PARAMS", async () => {

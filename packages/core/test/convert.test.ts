@@ -10,19 +10,18 @@ describe("catalog", () => {
   });
 
   it("knows which pairs need the ffmpeg engine", () => {
-    expect(needsEngine("image/png", "image/webp")).toBe(false);
+    expect(needsEngine("image/png", "image/jpeg")).toBe(false);
+    expect(needsEngine("audio/wav", "image/webp")).toBe(false);
     expect(needsEngine("audio/wav", "audio/mpeg")).toBe(true);
   });
 });
 
 describe("convert (canvas, in the worker)", () => {
-  it("converts PNG to JPEG and WEBP", async () => {
-    const file = await pngFixture();
-    for (const to of ["image/jpeg", "image/webp"]) {
-      const out = await convert({ file, to });
-      expect(out.type).toBe(to);
-      expect(await imageSize(out)).toEqual({ width: 8, height: 6 });
-    }
+  // WEBP is in engine.test.ts: Safari needs ffmpeg for it.
+  it("converts PNG to JPEG", async () => {
+    const out = await convert({ file: await pngFixture(), to: "image/jpeg" });
+    expect(out.type).toBe("image/jpeg");
+    expect(await imageSize(out)).toEqual({ width: 8, height: 6 });
   });
 
   it("scales and reports progress", async () => {

@@ -26,10 +26,25 @@ export function targetsFor(from: string): readonly string[] {
   return targets ? [...targets].sort() : [];
 }
 
-/** True when from -> to runs on the ffmpeg engine (needs the CDN core). */
+let canvasWritesWebp: boolean | undefined;
+
+/** True for an image -> WEBP that ffmpeg has to encode, because this browser's canvas (Safari) can't. */
+export function needsWebpEncoder(from: string, to: string): boolean {
+  // No document, no canvas to ask: needsEngine can also run on a server.
+  if (to !== "image/webp" || typeof document === "undefined") return false;
+  if (!canvasAdapters.some((adapter) => adapter.from.includes(from))) return false;
+  canvasWritesWebp ??= document.createElement("canvas").toDataURL(to).startsWith(`data:${to}`);
+  return !canvasWritesWebp;
+}
+
+/**
+ * True when from -> to runs on the ffmpeg engine (needs the CDN core).
+ * Image -> WEBP depends on the browser: Safari needs it.
+ */
 export function needsEngine(from: string, to: string): boolean {
   const canonical = canonicalize(from) ?? from;
-  return wasmAdapters.some(
-    (adapter) => adapter.from.includes(canonical) && adapter.to.includes(to),
+  return (
+    needsWebpEncoder(canonical, to) ||
+    wasmAdapters.some((adapter) => adapter.from.includes(canonical) && adapter.to.includes(to))
   );
 }
