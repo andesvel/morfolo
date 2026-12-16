@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0](https://github.com/andesvel/morfolo/compare/web-v0.4.1...web-v0.5.0) (2026-12-16)
+
+
+### Features
+
+* **core:** support WEBP output in Safari and test in three browsers ([b1b5511](https://github.com/andesvel/morfolo/commit/b1b5511ed6f7ae72469f53f76d19174beea1e457))
+
+
+### Bug Fixes
+
+* **web:** say that WEBP in Safari uses the ffmpeg engine ([e85a529](https://github.com/andesvel/morfolo/commit/e85a5295c792cde7b14f52e64318759fc10d5c9f))
+
 ## [0.4.1](https://github.com/andesvel/morfolo/compare/web-v0.4.0...web-v0.4.1) (2026-12-16)
 
 

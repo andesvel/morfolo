@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0](https://github.com/andesvel/morfolo/compare/core-v0.4.0...core-v0.5.0) (2026-12-16)
+
+
+### Features
+
+* **core:** support WEBP output in Safari ([7ed814f](https://github.com/andesvel/morfolo/commit/7ed814ff665e96e86231f025e22a091553c3f86a))
+* **core:** support WEBP output in Safari and test in three browsers ([b1b5511](https://github.com/andesvel/morfolo/commit/b1b5511ed6f7ae72469f53f76d19174beea1e457))
+
+
+### Bug Fixes
+
+* **core:** keep cover art and drop video in audio files ([12bb3be](https://github.com/andesvel/morfolo/commit/12bb3be54c54295c6dae769a778bb334748280dc))
+* **core:** keep cover art and drop video in audio files ([04d5f2b](https://github.com/andesvel/morfolo/commit/04d5f2b4c5c6c9ef1db8dcf9a91dac2e18dccdb6))
+
 ## [0.4.0](https://github.com/andesvel/morfolo/compare/core-v0.3.1...core-v0.4.0) (2026-12-16)
 
 
