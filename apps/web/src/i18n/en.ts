@@ -234,7 +234,6 @@ export const en = {
       m4aCodec: "AAC is lossy and small. ALAC is lossless: an exact copy of the audio, roughly half the size of WAV.",
       flacCompression: "FLAC is always lossless. The level only trades encoding time for file size.",
       wavDepth: "16-bit is CD quality. 24-bit and 32-bit float keep more headroom for editing and make bigger files.",
-      mp4Codec: "H.264 plays everywhere. H.265 makes smaller files but encodes slower and not every browser plays it.",
       x264Crf: "Constant quality: the encoder spends as many bits as each scene needs. Around 23 looks good for H.264.",
       preset: "Faster presets finish sooner and make bigger files at the same quality.",
       mp4AudioBitrate: "Bitrate of the AAC sound track inside the video.",

@@ -30,7 +30,7 @@ describe("params types", () => {
   it("narrows params to the literal target", () => {
     expectTypeOf<ParamsFor<"image/jpeg">>().toEqualTypeOf<TargetParams["image/jpeg"]>();
     expectTypeOf<ParamsFor<string>>().toEqualTypeOf<AnyParams>();
-    expectTypeOf<TargetParams["video/mp4"]["videoCodec"]>().toEqualTypeOf<"libx264" | "libx265" | undefined>();
+    expectTypeOf<TargetParams["video/mp4"]["videoCodec"]>().toEqualTypeOf<"libx264" | undefined>();
   });
 
   it("rejects keys and values of other targets at compile time", () => {
@@ -90,6 +90,11 @@ describe("params validation", () => {
     expect(await codeOf(convert({ file, to: "audio/mpeg" as string, params: loose({ channels: 3 }) }))).toBe(
       "INVALID_PARAMS",
     );
+  });
+
+  it("rejects H.265, which hangs the single-threaded core", async () => {
+    const params = loose({ videoCodec: "libx265" });
+    expect(await codeOf(convert({ file: wavFixture(), to: "video/mp4" as string, params }))).toBe("INVALID_PARAMS");
   });
 
   it("leaves unknown targets to the adapter lookup", async () => {

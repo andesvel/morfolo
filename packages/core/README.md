@@ -72,7 +72,7 @@ If your site sets a Content Security Policy, allow the core's origin in `connect
 `params` is typed per output format (`TargetParams`). With a literal `to`, TypeScript checks the keys and values; with a `to` known only at runtime it accepts any format's params. Either way they are validated before converting: an unknown key, a value out of range or a conflicting pair rejects with `INVALID_PARAMS`, and the message names the key. Leave a key out (or `undefined`) to get the encoder's default.
 
 ```ts
-await convert({ file, to: "video/mp4", params: { videoCodec: "libx265", crf: 26, preset: "veryfast" } });
+await convert({ file, to: "video/mp4", params: { crf: 26, preset: "veryfast" } });
 ```
 
 | Target | Keys |
@@ -86,11 +86,15 @@ await convert({ file, to: "video/mp4", params: { videoCodec: "libx265", crf: 26,
 | OGG, WEBA | `audioCodec` (`"libvorbis"`, `"libopus"`; default Vorbis for OGG, Opus for WEBA), `bitrateKbps`, `vorbisQuality` (0 to 10, Vorbis only) |
 | FLAC | `compressionLevel` (0 to 12) |
 | WAV | `audioCodec` (`"pcm_s16le"`, `"pcm_s24le"`, `"pcm_f32le"`) |
-| MP4 | `videoCodec` (`"libx264"`, `"libx265"`), `crf` (0 to 51), `preset`, `videoBitrateKbps`, `dropAudio`, `audioBitrateKbps` |
+| MP4 | `videoCodec` (`"libx264"`), `crf` (0 to 51), `preset`, `videoBitrateKbps`, `dropAudio`, `audioBitrateKbps` |
 | WEBM | `videoCodec` (`"libvpx-vp9"`, `"libvpx"`), `crf` (0 to 63), `videoBitrateKbps`, `speed` (`"fast"`, `"good"`), `dropAudio`, `audioBitrateKbps` |
 | OGV | `videoQuality` (0 to 10), `dropAudio`, `audioBitrateKbps` |
 
 Every audio target also takes `sampleRate` (Hz) and `channels` (`1`, `2`); Opus only encodes at 8, 12, 16, 24 or 48 kHz. The audio track of a video uses the container's codec (AAC for MP4, Opus for WEBM, Vorbis for OGV).
+
+#### Migrating from 0.3
+
+- MP4 no longer takes `videoCodec: "libx265"`. It never finished: the encoder waits for threads that the single-threaded ffmpeg core can't start. Leave `videoCodec` out to get H.264.
 
 #### Migrating from 0.2
 
@@ -134,7 +138,7 @@ Errors that wrap another keep it as `cause`.
 |---|---|---|
 | Image | PNG, JPG, WEBP, BMP | PNG, JPG, WEBP |
 | Audio | MP3, WAV, FLAC, OGG, AAC, M4A, WEBA | MP3, WAV, FLAC, OGG, AAC, M4A (AAC or ALAC), WEBA |
-| Video | MP4, WEBM, OGV | MP4 (H.264, H.265), WEBM (VP9, VP8), OGV (Theora) |
+| Video | MP4, WEBM, OGV | MP4 (H.264), WEBM (VP9, VP8), OGV (Theora) |
 
 ## License
 
