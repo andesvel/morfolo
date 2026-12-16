@@ -26,7 +26,7 @@ This repository holds two things:
 **Conversion**
 - Images: PNG, JPG, WEBP, BMP in; PNG, JPG, WEBP out. Quality, resize and a transparency fill for JPG.
 - Audio: MP3, WAV, FLAC, OGG, AAC, M4A, WEBA in and out. Codec choice where the container allows it (AAC or lossless ALAC in M4A, Opus or Vorbis in OGG/WEBA), bitrate, VBR, FLAC compression level, WAV bit depth, sample rate and channels.
-- Video: MP4, WEBM, OGV in and out. H.264 or H.265, VP9 or VP8, Theora; CRF, encoder speed, and the option to drop the audio track.
+- Video: MP4, WEBM, OGV in and out. H.264, VP9 or VP8, Theora; CRF, encoder speed, and the option to drop the audio track.
 - Each format only shows the options it actually uses, with a tooltip explaining each one.
 
 **Workflow**
@@ -119,7 +119,7 @@ The dev server reads `@morfolo/core` from its TypeScript source, so edits to the
 - The first audio or video conversion needs a network connection to download the engine.
 - There is no automated test suite yet.
 - Output to BMP and animated GIF is not supported.
-- Not every browser plays H.265 MP4 files, even when the conversion succeeds.
+- MP4 output is H.264 only. H.265 is not available: its encoder needs threads, which the single-threaded ffmpeg core lacks.
 
 ## Roadmap
 

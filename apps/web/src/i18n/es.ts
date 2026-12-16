@@ -229,7 +229,6 @@ export const es: Messages = {
       m4aCodec: "AAC es con pérdida y ligero. ALAC es sin pérdida: una copia exacta del audio, más o menos la mitad de un WAV.",
       flacCompression: "FLAC siempre es sin pérdida. El nivel solo cambia tiempo de codificación por tamaño de archivo.",
       wavDepth: "16 bits es calidad CD. 24 bits y 32 bits flotante dejan más margen para editar y pesan más.",
-      mp4Codec: "H.264 se reproduce en todas partes. H.265 pesa menos pero codifica más lento y no todos los navegadores lo reproducen.",
       x264Crf: "Calidad constante: el encoder usa los bits que cada escena necesita. Alrededor de 23 se ve bien en H.264.",
       preset: "Los presets más rápidos terminan antes y dan archivos más pesados con la misma calidad.",
       mp4AudioBitrate: "Bitrate de la pista de sonido AAC dentro del video.",
