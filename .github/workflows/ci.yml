@@ -37,8 +37,8 @@ jobs:
       - name: Typecheck (core)
         run: pnpm --dir packages/core typecheck
 
-      - name: Install Chromium for the core tests
-        run: pnpm --dir packages/core exec playwright install --with-deps chromium-headless-shell
+      - name: Install browsers for the core tests
+        run: pnpm --dir packages/core exec playwright install --with-deps chromium-headless-shell firefox webkit
 
       - name: Test (core, Vitest browser mode)
         run: pnpm --dir packages/core test

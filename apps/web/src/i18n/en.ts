@@ -79,7 +79,7 @@ export const en = {
       },
       {
         q: "Why does audio or video ask me to download something?",
-        a: `Those formats need ffmpeg.wasm, a ${ENGINE_SIZE} engine fetched once from the unpkg CDN. It is then kept in this browser's cache and loads from disk next time. You can clear it in Settings.`,
+        a: `Those formats need ffmpeg.wasm, a ${ENGINE_SIZE} engine fetched once from the unpkg CDN. It is then kept in this browser's cache and loads from disk next time. You can clear it in Settings. Safari also needs it to write WEBP images.`,
       },
       {
         q: "Is there a file size limit?",
@@ -99,7 +99,7 @@ export const en = {
       },
       {
         q: "Does it work offline?",
-        a: "Once the page is open, image conversions need no network. Audio and video also work offline after the engine is cached. There is no installable offline app yet.",
+        a: "Once the page is open, image conversions need no network. Audio, video and WEBP in Safari also work offline after the engine is cached. There is no installable offline app yet.",
       },
     ],
   },
@@ -257,7 +257,7 @@ export const en = {
     header: "§ ENGINE REQUIRED",
     size: `FFMPEG.WASM · ${ENGINE_SIZE}`,
     title: "ONE-TIME DOWNLOAD.",
-    body: `Audio and video are converted by ffmpeg compiled to WebAssembly. Your browser downloads it once (${ENGINE_SIZE}) from the unpkg CDN, then keeps it cached and loads it from disk next time.`,
+    body: `Audio, video and WEBP in Safari are converted by ffmpeg compiled to WebAssembly. Your browser downloads it once (${ENGINE_SIZE}) from the unpkg CDN, then keeps it cached and loads it from disk next time.`,
     note: "YOUR FILES ARE NOT SENT ANYWHERE. CLEAR THE CACHE ANYTIME IN SETTINGS.",
     downloading: (pct: number | null) => (pct === null ? "DOWNLOADING" : `DOWNLOADING ${pct}%`),
     cancel: "CANCEL",
@@ -272,7 +272,7 @@ export const en = {
       output: { title: "OUTPUT", help: "How converted files are named and saved." },
       engine: {
         title: "ENGINE",
-        help: `ffmpeg.wasm converts audio and video. It is downloaded once (${ENGINE_SIZE}) from the unpkg CDN and kept in this browser's Cache Storage. CLEAR CACHE deletes it and unloads it from memory.`,
+        help: `ffmpeg.wasm converts audio and video, and writes WEBP in Safari. It is downloaded once (${ENGINE_SIZE}) from the unpkg CDN and kept in this browser's Cache Storage. CLEAR CACHE deletes it and unloads it from memory.`,
       },
       data: { title: "DATA", help: "What Morfolo keeps: files only in memory, preferences in this browser." },
     },

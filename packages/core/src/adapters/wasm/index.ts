@@ -82,6 +82,11 @@ const DEFAULT_CODECS: Readonly<Record<string, { video?: string; audio: string }>
   "video/ogg": { video: "libtheora", audio: "libvorbis" },
 };
 
+/** Audio formats whose files can carry cover art. */
+const COVER_TARGETS: ReadonlySet<string> = new Set(["audio/mpeg", "audio/mp4", "audio/flac"]);
+// Every video stream (v) minus the real ones (V) leaves the cover art, copied as it is.
+const COVER_ARGS = ["-map", "0:v?", "-map", "-0:V?", "-c:v", "copy", "-disposition:v", "attached_pic"];
+
 function num(params: AdapterParams, key: string): number | undefined {
   const value = params[key];
   return typeof value === "number" ? value : undefined;
@@ -94,6 +99,11 @@ function str(params: AdapterParams, key: string): string | undefined {
 
 /** Maps params (already checked by validateParams for this target) to ffmpeg flags. */
 function flagArgs(to: string, params: AdapterParams = {}): string[] {
+  if (to === "image/webp") {
+    // libwebp's scale is 0 to 100, and 80 is what a canvas uses by default.
+    return ["-c:v", "libwebp", "-q:v", String(Math.round((num(params, "quality") ?? 0.8) * 100))];
+  }
+
   const defaults = DEFAULT_CODECS[to];
   const args: string[] = [];
   const add = (flag: string, value: string | number | undefined) => {
@@ -125,9 +135,11 @@ function flagArgs(to: string, params: AdapterParams = {}): string[] {
     return args;
   }
 
+  // Audio only: ffmpeg would keep a video in M4A and OGG, and crash on cover art in OGG.
+  args.push("-map", "0:a:0");
   if (defaults) args.push("-c:a", str(params, "audioCodec") ?? defaults.audio);
-  // ffmpeg doesn't know .weba, and the WebM muxer would keep a video track or cover art.
-  if (to === "audio/webm") args.push("-vn", "-f", "webm");
+  // ffmpeg doesn't know .weba.
+  if (to === "audio/webm") args.push("-f", "webm");
   const bitrate = num(params, "bitrateKbps");
   add("-b:a", bitrate === undefined ? undefined : `${bitrate}k`);
   add("-q:a", num(params, "vbrQuality") ?? num(params, "vorbisQuality"));
@@ -423,14 +435,20 @@ export const wasmAdapters: readonly ConversionAdapter[] = [
             new Uint8Array(await file.arrayBuffer()),
           );
 
-          const exitCode = await ffmpeg
-            .exec(["-i", inputPath, ...flagArgs(to, params), outputPath])
-            .catch((caught: unknown) => {
-              // Bad files end in an exit code; a rejection means the core itself
-              // crashed and its memory is corrupt, so every later job would fail too.
-              if (!signal?.aborted) kill();
-              throw caught;
-            });
+          const run = (extraArgs: readonly string[]) =>
+            ffmpeg
+              .exec(["-i", inputPath, ...flagArgs(to, params), ...extraArgs, outputPath])
+              .catch((caught: unknown) => {
+                // Bad files end in an exit code; a rejection means the core itself
+                // crashed and its memory is corrupt, so every later job would fail too.
+                if (!signal?.aborted) kill();
+                throw caught;
+              });
+
+          const takesCover = COVER_TARGETS.has(to);
+          let exitCode = await run(takesCover ? COVER_ARGS : []);
+          // A cover the format rejects (a GIF, a damaged image) must not cost the audio.
+          if (exitCode !== 0 && takesCover) exitCode = await run([]);
 
           if (exitCode !== 0) {
             const tail = logTail.slice(-5).join(" | ");
@@ -461,3 +479,14 @@ export const wasmAdapters: readonly ConversionAdapter[] = [
       }),
   },
 ];
+
+/**
+ * Encodes the PNG a canvas made, for browsers whose canvas can't write WEBP.
+ * Left out of wasmAdapters: elsewhere the canvas does it without the engine.
+ */
+export const webpEncoder: ConversionAdapter = {
+  ...wasmAdapters[0],
+  id: "wasm-webp",
+  from: ["image/png"],
+  to: ["image/webp"],
+};

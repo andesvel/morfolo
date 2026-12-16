@@ -26,7 +26,7 @@ const webp = await convert(
 );
 ```
 
-`convert` returns a `Blob`. It picks the adapter by source and target type: Canvas for images, ffmpeg.wasm for audio and video.
+`convert` returns a `Blob`. It picks the adapter by source and target type: Canvas for images, ffmpeg.wasm for audio and video. Safari's canvas can't write WEBP, so there ffmpeg encodes it.
 
 ### Cancelling
 
@@ -42,7 +42,7 @@ ffmpeg can't pause a running job, so aborting one terminates the engine; the nex
 
 ### The ffmpeg engine
 
-Audio and video need the ffmpeg core (about 32 MB). It is fetched at runtime from unpkg, pinned to an exact version, and stored in Cache Storage after the first download.
+Audio and video need the ffmpeg core (about 32 MB), and so does WEBP output in Safari; `needsEngine` takes the browser into account. It is fetched at runtime from unpkg, pinned to an exact version, and stored in Cache Storage after the first download.
 
 ```ts
 import { needsEngine, isEngineCached, warmupEngine, clearEngineCache } from "@morfolo/core";
@@ -92,6 +92,8 @@ await convert({ file, to: "video/mp4", params: { crf: 26, preset: "veryfast" } }
 
 Every audio target also takes `sampleRate` (Hz) and `channels` (`1`, `2`); Opus only encodes at 8, 12, 16, 24 or 48 kHz. The audio track of a video uses the container's codec (AAC for MP4, Opus for WEBM, Vorbis for OGV).
 
+MP3, M4A and FLAC keep the source's cover art; the other audio formats drop it. Converting a video to audio keeps only its first audio track.
+
 #### Migrating from 0.3
 
 - MP4 no longer takes `videoCodec: "libx265"`. It never finished: the encoder waits for threads that the single-threaded ffmpeg core can't start. Leave `videoCodec` out to get H.264.
@@ -131,6 +133,17 @@ Errors that wrap another keep it as `cause`.
   // vite.config.ts
   export default { optimizeDeps: { exclude: ["@ffmpeg/ffmpeg"] } };
   ```
+
+## Browser support
+
+| | Chrome, Edge | Firefox | Safari |
+|---|---|---|---|
+| Oldest version | 93 | 114 | 16.4 |
+| PNG and JPG output | Canvas | Canvas | Canvas |
+| WEBP output | Canvas | Canvas | ffmpeg |
+| Audio and video | ffmpeg | ffmpeg | ffmpeg |
+
+Every pull request runs the test suite in the current Chromium, Firefox and WebKit. The oldest versions come from the browser features the package uses (module workers, `OffscreenCanvas`, WebAssembly SIMD); they are not tested. Pages need HTTPS or localhost.
 
 ## Supported formats
 

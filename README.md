@@ -25,7 +25,7 @@ This repository holds two things:
 
 **Conversion**
 - Images: PNG, JPG, WEBP, BMP in; PNG, JPG, WEBP out. Quality, resize and a transparency fill for JPG.
-- Audio: MP3, WAV, FLAC, OGG, AAC, M4A, WEBA in and out. Codec choice where the container allows it (AAC or lossless ALAC in M4A, Opus or Vorbis in OGG/WEBA), bitrate, VBR, FLAC compression level, WAV bit depth, sample rate and channels.
+- Audio: MP3, WAV, FLAC, OGG, AAC, M4A, WEBA in and out. Codec choice where the container allows it (AAC or lossless ALAC in M4A, Opus or Vorbis in OGG/WEBA), bitrate, VBR, FLAC compression level, WAV bit depth, sample rate and channels. Cover art is kept in MP3, M4A and FLAC.
 - Video: MP4, WEBM, OGV in and out. H.264, VP9 or VP8, Theora; CRF, encoder speed, and the option to drop the audio track.
 - Each format only shows the options it actually uses, with a tooltip explaining each one.
 
@@ -36,7 +36,7 @@ This repository holds two things:
 
 **Engine and privacy**
 - No server, no account, no upload, no tracking.
-- The ffmpeg engine (32 MB) is downloaded only when audio or video needs it, after asking, and then served from Cache Storage. It can be preloaded or cleared in Settings.
+- The ffmpeg engine (32 MB) is downloaded only when audio, video or WEBP in Safari needs it, after asking, and then served from Cache Storage. It can be preloaded or cleared in Settings.
 
 **Interface**
 - Light, dark and automatic themes; English and Spanish.
@@ -117,7 +117,7 @@ The dev server reads `@morfolo/core` from its TypeScript source, so edits to the
 - Video is slow compared with desktop apps: the ffmpeg core runs single-threaded on the CPU.
 - ffmpeg.wasm cannot process single files larger than about 2 GB, and very large files are limited by the device's memory.
 - The first audio or video conversion needs a network connection to download the engine.
-- There is no automated test suite yet.
+- The web app has no automated tests yet; `@morfolo/core` does.
 - Output to BMP and animated GIF is not supported.
 - MP4 output is H.264 only. H.265 is not available: its encoder needs threads, which the single-threaded ffmpeg core lacks.
 
@@ -130,8 +130,9 @@ The dev server reads `@morfolo/core` from its TypeScript source, so edits to the
 | 0.1 | Publishable package: compiled ESM, types, bundled worker, MPL-2.0 |
 | 0.2 | Configurable engine (self-hosted core URL and version), cancellation with `AbortSignal`, typed error codes |
 | 0.3 | Typed parameters per output format |
-| 0.4 | Automated tests in real browsers and a browser support matrix |
-| 0.5 | More formats (AVIF, animated GIF via ffmpeg) and an optional multi-threaded core |
+| 0.4 | H.265 removed: it never worked |
+| 0.5 | Automated tests in Chromium, Firefox and WebKit, and a [browser support matrix](./packages/core/README.md#browser-support) |
+| 0.6 | More formats (AVIF, animated GIF via ffmpeg) and an optional multi-threaded core |
 | 1.0 | Frozen, documented API with semver guarantees and a migration guide from 0.x |
 
 For the app: offline install (PWA), folder drop and batch renaming.

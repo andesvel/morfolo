@@ -10,16 +10,23 @@ describe("catalog", () => {
   });
 
   it("knows which pairs need the ffmpeg engine", () => {
-    expect(needsEngine("image/png", "image/webp")).toBe(false);
+    expect(needsEngine("image/png", "image/jpeg")).toBe(false);
+    expect(needsEngine("audio/wav", "image/webp")).toBe(false);
     expect(needsEngine("audio/wav", "audio/mpeg")).toBe(true);
   });
 });
 
 describe("convert (canvas, in the worker)", () => {
-  it("converts PNG to JPEG and WEBP", async () => {
-    const file = await pngFixture();
-    for (const to of ["image/jpeg", "image/webp"]) {
-      const out = await convert({ file, to });
+  it("converts PNG to JPEG, and to WEBP where the canvas can", async () => {
+    const canvas = new OffscreenCanvas(1, 1);
+    canvas.getContext("2d");
+    const { type } = await canvas.convertToBlob({ type: "image/webp" });
+    // Where it can't (Safari), ffmpeg does it: see engine.test.ts.
+    expect(needsEngine("image/png", "image/webp")).toBe(type !== "image/webp");
+
+    const targets = type === "image/webp" ? ["image/jpeg", "image/webp"] : ["image/jpeg"];
+    for (const to of targets) {
+      const out = await convert({ file: await pngFixture(), to });
       expect(out.type).toBe(to);
       expect(await imageSize(out)).toEqual({ width: 8, height: 6 });
     }
