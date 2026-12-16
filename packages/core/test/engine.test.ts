@@ -6,10 +6,9 @@ import {
   convert,
   engineStatus,
   isEngineCached,
-  needsEngine,
   warmupEngine,
 } from "../src/index.ts";
-import { imageSize, pngFixture, wavFixture, webmFixture } from "./helpers.ts";
+import { imageSize, pngFixture, videoFixture, wavFixture } from "./helpers.ts";
 
 // These tests download the ffmpeg core (~32 MB) once, from jsDelivr: a
 // non-default origin, which is what configureEngine exists for.
@@ -73,7 +72,7 @@ describe("ffmpeg engine", { timeout: 120_000 }, () => {
   });
 
   it("encodes VP9 at both speeds", async () => {
-    const file = await convert({ file: await webmFixture(), to: "video/mp4" });
+    const file = await convert({ file: videoFixture(), to: "video/mp4" });
     for (const speed of ["good", "fast"] as const) {
       const out = await convert({ file, to: "video/webm", params: { speed } });
       expect(await latin1(out)).toContain("V_VP9");
@@ -85,19 +84,18 @@ describe("ffmpeg engine", { timeout: 120_000 }, () => {
     expect(opus).toContain("A_OPUS");
 
     // With no audio track there is nothing to write: it must fail, not keep the video.
-    const silent = await convert({ file: await webmFixture(), to: "audio/webm" }).catch((caught: unknown) => caught);
+    const silent = await convert({ file: videoFixture(), to: "audio/webm" }).catch((caught: unknown) => caught);
     expect((silent as ConversionError).code).toBe("CONVERSION_FAILED");
   });
 
-  // Safari's canvas can't write WEBP and answers with a PNG, so ffmpeg encodes it there.
-  it("writes real WEBP in every browser", async () => {
-    const canvas = new OffscreenCanvas(1, 1);
-    canvas.getContext("2d");
-    const { type } = await canvas.convertToBlob({ type: "image/webp" });
-    expect(needsEngine("image/png", "image/webp")).toBe(type !== "image/webp");
-
+  // Safari's canvas answers a WEBP request with a PNG. Core asks the canvas once, so
+  // faking that answer sends this file's WEBP jobs to ffmpeg in every browser.
+  it("writes WEBP where the canvas can't", async () => {
+    const spy = vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png,");
     const file = await pngFixture(64, 48);
     const out = await convert({ file, to: "image/webp", params: { quality: 0.5, scale: 0.5 } });
+    expect(spy).toHaveBeenCalledOnce();
+    spy.mockRestore();
     expect(out.type).toBe("image/webp");
     expect((await latin1(out)).slice(8, 12)).toBe("WEBP");
     expect(await imageSize(out)).toEqual({ width: 32, height: 24 });

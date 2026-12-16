@@ -48,28 +48,17 @@ export function wavFixture(seconds = 0.5, sampleRate = 8000, channels = 1): Blob
   return new Blob([buffer], { type: "audio/wav" });
 }
 
-/** A short silent WEBM, recorded from a canvas. */
-export async function webmFixture(width = 160, height = 120, ms = 400): Promise<Blob> {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("No 2D context");
-  const recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: "video/webm" });
-  const chunks: Blob[] = [];
-  recorder.ondataavailable = ({ data }) => chunks.push(data);
-  const stopped = new Promise((resolve) => (recorder.onstop = resolve));
-  recorder.start();
-  // The stream only emits a frame when the canvas changes.
-  let frame = 0;
-  const timer = setInterval(() => {
-    ctx.fillStyle = `hsl(${(frame * 30) % 360} 80% 50%)`;
-    ctx.fillRect((frame * 7) % width, 0, width / 2, height);
-    frame++;
-  }, 33);
-  await new Promise((resolve) => setTimeout(resolve, ms));
-  clearInterval(timer);
-  recorder.stop();
-  await stopped;
-  return new Blob(chunks, { type: "video/webm" });
+/**
+ * A short silent video with a moving gradient, as raw YUV4MPEG2 frames. ffmpeg
+ * goes by the content, so the WEBM type only makes convert() accept it.
+ * MediaRecorder would do, but WebKit on Linux (CI) doesn't have it.
+ */
+export function videoFixture(width = 160, height = 120, frames = 12): Blob {
+  const parts: BlobPart[] = [`YUV4MPEG2 W${width} H${height} F30:1 Ip A1:1 C420jpeg\n`];
+  for (let frame = 0; frame < frames; frame++) {
+    const luma = Uint8Array.from({ length: width * height }, (_, i) => (i % width) + frame * 8);
+    const chroma = new Uint8Array((width * height) / 2).fill(128);
+    parts.push("FRAME\n", luma, chroma);
+  }
+  return new Blob(parts, { type: "video/webm" });
 }

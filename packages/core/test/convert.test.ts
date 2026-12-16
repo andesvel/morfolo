@@ -17,11 +17,19 @@ describe("catalog", () => {
 });
 
 describe("convert (canvas, in the worker)", () => {
-  // WEBP is in engine.test.ts: Safari needs ffmpeg for it.
-  it("converts PNG to JPEG", async () => {
-    const out = await convert({ file: await pngFixture(), to: "image/jpeg" });
-    expect(out.type).toBe("image/jpeg");
-    expect(await imageSize(out)).toEqual({ width: 8, height: 6 });
+  it("converts PNG to JPEG, and to WEBP where the canvas can", async () => {
+    const canvas = new OffscreenCanvas(1, 1);
+    canvas.getContext("2d");
+    const { type } = await canvas.convertToBlob({ type: "image/webp" });
+    // Where it can't (Safari), ffmpeg does it: see engine.test.ts.
+    expect(needsEngine("image/png", "image/webp")).toBe(type !== "image/webp");
+
+    const targets = type === "image/webp" ? ["image/jpeg", "image/webp"] : ["image/jpeg"];
+    for (const to of targets) {
+      const out = await convert({ file: await pngFixture(), to });
+      expect(out.type).toBe(to);
+      expect(await imageSize(out)).toEqual({ width: 8, height: 6 });
+    }
   });
 
   it("scales and reports progress", async () => {
