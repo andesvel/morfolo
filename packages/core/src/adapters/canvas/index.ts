@@ -34,6 +34,10 @@ export const canvasAdapters: readonly ConversionAdapter[] = [
         quality:
           typeof params?.quality === "number" ? params.quality : undefined,
       });
+      // Asked for a type it can't write, a canvas returns a PNG instead of failing.
+      if (blob.type !== to) {
+        throw new Error(`This browser's canvas can't write ${to}`);
+      }
       onProgress?.(100);
       return blob;
     },

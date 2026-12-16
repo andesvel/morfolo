@@ -8,7 +8,7 @@ import {
   isEngineCached,
   warmupEngine,
 } from "../src/index.ts";
-import { wavFixture, webmFixture } from "./helpers.ts";
+import { imageSize, pngFixture, videoFixture, wavFixture } from "./helpers.ts";
 
 // These tests download the ffmpeg core (~32 MB) once, from jsDelivr: a
 // non-default origin, which is what configureEngine exists for.
@@ -72,7 +72,7 @@ describe("ffmpeg engine", { timeout: 120_000 }, () => {
   });
 
   it("encodes VP9 at both speeds", async () => {
-    const file = await convert({ file: await webmFixture(), to: "video/mp4" });
+    const file = await convert({ file: videoFixture(), to: "video/mp4" });
     for (const speed of ["good", "fast"] as const) {
       const out = await convert({ file, to: "video/webm", params: { speed } });
       expect(await latin1(out)).toContain("V_VP9");
@@ -84,8 +84,40 @@ describe("ffmpeg engine", { timeout: 120_000 }, () => {
     expect(opus).toContain("A_OPUS");
 
     // With no audio track there is nothing to write: it must fail, not keep the video.
-    const silent = await convert({ file: await webmFixture(), to: "audio/webm" }).catch((caught: unknown) => caught);
+    const silent = await convert({ file: videoFixture(), to: "audio/webm" }).catch((caught: unknown) => caught);
     expect((silent as ConversionError).code).toBe("CONVERSION_FAILED");
+  });
+
+  // Safari's canvas answers a WEBP request with a PNG. Core asks the canvas once, so
+  // faking that answer sends this file's WEBP jobs to ffmpeg in every browser.
+  it("writes WEBP where the canvas can't", async () => {
+    const spy = vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png,");
+    const file = await pngFixture(64, 48);
+    const out = await convert({ file, to: "image/webp", params: { quality: 0.5, scale: 0.5 } });
+    expect(spy).toHaveBeenCalledOnce();
+    spy.mockRestore();
+    expect(out.type).toBe("image/webp");
+    expect((await latin1(out)).slice(8, 12)).toBe("WEBP");
+    expect(await imageSize(out)).toEqual({ width: 32, height: 24 });
+  });
+
+  it("applies WEBP quality and keeps transparency", async () => {
+    const canvas = new OffscreenCanvas(64, 64);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("No 2D context");
+    for (let x = 0; x < 64; x += 2) {
+      ctx.fillStyle = `hsl(${x * 37} 80% 50%)`;
+      ctx.fillRect(x, 0, 2, 32); // The lower half stays transparent.
+    }
+    const file = await canvas.convertToBlob({ type: "image/png" });
+    const low = await convert({ file, to: "image/webp", params: { quality: 0.1 } });
+    const high = await convert({ file, to: "image/webp", params: { quality: 0.9 } });
+    expect(low.size).toBeLessThan(high.size);
+
+    ctx.clearRect(0, 0, 64, 64);
+    ctx.drawImage(await createImageBitmap(high), 0, 0);
+    expect(ctx.getImageData(32, 8, 1, 1).data[3]).toBe(255);
+    expect(ctx.getImageData(32, 56, 1, 1).data[3]).toBe(0);
   });
 
   it("drops a crashed core, so the next job gets a clean one", async () => {

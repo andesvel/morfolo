@@ -64,7 +64,7 @@ morfolo/
 
 **Testing**
 
-- `packages/core`: Vitest in browser mode (Playwright, headless Chromium), tests in `packages/core/test/`. They run in a real browser because the engine needs Workers, OffscreenCanvas, Cache Storage and WebAssembly; NEVER swap in jsdom or happy-dom
+- `packages/core`: Vitest in browser mode (Playwright: headless Chromium, Firefox and WebKit), tests in `packages/core/test/`. They run in a real browser because the engine needs Workers, OffscreenCanvas, Cache Storage and WebAssembly; NEVER swap in jsdom or happy-dom. Test what the browser can do, not its name
 - Every `feat`/`fix` in core ships with tests; CI runs them on every PR. Generate fixtures in the test (canvas, synthesized audio) instead of committing binaries
 - Tests that load ffmpeg download the pinned core from the CDN; keep them few and in their own file
 - `apps/web` has no tests yet: ask before adding them

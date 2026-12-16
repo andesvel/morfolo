@@ -94,6 +94,11 @@ function str(params: AdapterParams, key: string): string | undefined {
 
 /** Maps params (already checked by validateParams for this target) to ffmpeg flags. */
 function flagArgs(to: string, params: AdapterParams = {}): string[] {
+  if (to === "image/webp") {
+    // libwebp's scale is 0 to 100, and 80 is what a canvas uses by default.
+    return ["-c:v", "libwebp", "-q:v", String(Math.round((num(params, "quality") ?? 0.8) * 100))];
+  }
+
   const defaults = DEFAULT_CODECS[to];
   const args: string[] = [];
   const add = (flag: string, value: string | number | undefined) => {
@@ -461,3 +466,14 @@ export const wasmAdapters: readonly ConversionAdapter[] = [
       }),
   },
 ];
+
+/**
+ * Encodes the PNG a canvas made, for browsers whose canvas can't write WEBP.
+ * Left out of wasmAdapters: elsewhere the canvas does it without the engine.
+ */
+export const webpEncoder: ConversionAdapter = {
+  ...wasmAdapters[0],
+  id: "wasm-webp",
+  from: ["image/png"],
+  to: ["image/webp"],
+};
