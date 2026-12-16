@@ -74,7 +74,7 @@ export const es: Messages = {
       },
       {
         q: "¿Por qué el audio o el video me piden descargar algo?",
-        a: `Esos formatos necesitan ffmpeg.wasm, un motor de ${ENGINE_SIZE} que se descarga una sola vez desde el CDN de unpkg. Después queda en la caché de este navegador y se carga desde el disco. Puedes borrarlo en Ajustes.`,
+        a: `Esos formatos necesitan ffmpeg.wasm, un motor de ${ENGINE_SIZE} que se descarga una sola vez desde el CDN de unpkg. Después queda en la caché de este navegador y se carga desde el disco. Puedes borrarlo en Ajustes. Safari también lo necesita para crear imágenes WEBP.`,
       },
       {
         q: "¿Hay un límite de tamaño?",
@@ -94,7 +94,7 @@ export const es: Messages = {
       },
       {
         q: "¿Funciona sin conexión?",
-        a: "Con la página abierta, las imágenes se convierten sin red. El audio y el video también funcionan sin conexión una vez que el motor está en caché. Todavía no hay una app instalable sin conexión.",
+        a: "Con la página abierta, las imágenes se convierten sin red. El audio, el video y WEBP en Safari también funcionan sin conexión una vez que el motor está en caché. Todavía no hay una app instalable sin conexión.",
       },
     ],
   },
@@ -252,7 +252,7 @@ export const es: Messages = {
     header: "§ SE NECESITA EL MOTOR",
     size: `FFMPEG.WASM · ${ENGINE_SIZE}`,
     title: "DESCARGA ÚNICA.",
-    body: `El audio y el video se convierten con ffmpeg compilado a WebAssembly. Tu navegador lo descarga una sola vez (${ENGINE_SIZE}) desde el CDN de unpkg, lo guarda en caché y la próxima vez lo carga desde el disco.`,
+    body: `El audio, el video y WEBP en Safari se convierten con ffmpeg compilado a WebAssembly. Tu navegador lo descarga una sola vez (${ENGINE_SIZE}) desde el CDN de unpkg, lo guarda en caché y la próxima vez lo carga desde el disco.`,
     note: "TUS ARCHIVOS NO SE ENVÍAN A NINGÚN LADO. PUEDES BORRAR LA CACHÉ EN AJUSTES.",
     downloading: (pct) => (pct === null ? "DESCARGANDO" : `DESCARGANDO ${pct}%`),
     cancel: "CANCELAR",
@@ -267,7 +267,7 @@ export const es: Messages = {
       output: { title: "SALIDA", help: "Cómo se nombran y guardan los archivos convertidos." },
       engine: {
         title: "MOTOR",
-        help: `ffmpeg.wasm convierte el audio y el video. Se descarga una vez (${ENGINE_SIZE}) desde el CDN de unpkg y queda en el Cache Storage de este navegador. BORRAR CACHÉ lo elimina y lo descarga de la memoria.`,
+        help: `ffmpeg.wasm convierte el audio y el video, y crea los WEBP en Safari. Se descarga una vez (${ENGINE_SIZE}) desde el CDN de unpkg y queda en el Cache Storage de este navegador. BORRAR CACHÉ lo elimina y lo descarga de la memoria.`,
       },
       data: { title: "DATOS", help: "Qué guarda Morfolo: los archivos solo en memoria, las preferencias en este navegador." },
     },
