@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0](https://github.com/andesvel/morfolo/compare/core-v0.3.1...core-v0.4.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core:** MP4 no longer takes `videoCodec: "libx265"`. Leave it out to get H.264.
+
+### Bug Fixes
+
+* **core:** remove H.265, which never finishes ([8ef5ad9](https://github.com/andesvel/morfolo/commit/8ef5ad9440a58c85fe614e3fc0d4ab8697dc14dd))
+
 ## [0.3.1](https://github.com/andesvel/morfolo/compare/core-v0.3.0...core-v0.3.1) (2026-12-15)
 
 
