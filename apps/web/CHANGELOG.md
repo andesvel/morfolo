@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/andesvel/morfolo/compare/web-v0.4.0...web-v0.4.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **web:** remove H.265 from the MP4 options ([b771a54](https://github.com/andesvel/morfolo/commit/b771a54a28d036d1021dc88e26ee822d3c600620))
+
 ## [0.4.0](https://github.com/andesvel/morfolo/compare/web-v0.3.0...web-v0.4.0) (2026-12-15)
 
 
