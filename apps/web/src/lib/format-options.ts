@@ -411,17 +411,6 @@ function buildSpecs(m: FormatMessages): Readonly<Record<string, FormatSpec>> {
     "video/mp4": {
       options: [
         {
-          kind: "choice",
-          key: "codec",
-          label: L.codec,
-          default: "libx264",
-          help: H.mp4Codec,
-          choices: [
-            { value: "libx264", label: "H.264" },
-            { value: "libx265", label: "H.265" },
-          ],
-        },
-        {
           kind: "range",
           key: "crf",
           label: L.crf,
@@ -456,7 +445,6 @@ function buildSpecs(m: FormatMessages): Readonly<Record<string, FormatSpec>> {
       lossless: () => false,
       toParams: (values) =>
         ({
-          videoCodec: pick(values, "codec", ["libx264", "libx265"]),
           crf: num(values, "crf"),
           preset: pick(values, "preset", ["ultrafast", "veryfast", "medium"]),
           dropAudio: values.audio === "drop",
@@ -464,7 +452,7 @@ function buildSpecs(m: FormatMessages): Readonly<Record<string, FormatSpec>> {
         }) satisfies TargetParams["video/mp4"],
       summary: (values) =>
         join([
-          values.codec === "libx265" ? "H.265" : "H.264",
+          "H.264",
           `CRF ${num(values, "crf")}`,
           values.audio === "drop" ? S.noAudio : `AAC ${num(values, "audioBitrate")} KBPS`,
         ]),
