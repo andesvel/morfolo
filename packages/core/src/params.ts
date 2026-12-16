@@ -78,8 +78,8 @@ export type TargetParams = {
   };
 
   "video/mp4": VideoAudioParams & {
-    /** Default "libx264". */
-    videoCodec?: "libx264" | "libx265";
+    /** H.264, the only choice: libx265 waits for threads that the single-threaded core can't start. */
+    videoCodec?: "libx264";
     /** Constant rate factor, 0 to 51 (lower is better). */
     crf?: number;
     /** Encoder speed; faster gives bigger files. */
@@ -195,7 +195,7 @@ const SPECS: { readonly [K in TargetFormat]: TargetSpec<TargetParams[K]> } = {
   "video/mp4": {
     rules: {
       ...VIDEO_AUDIO_RULES,
-      videoCodec: choice("libx264", "libx265"),
+      videoCodec: choice("libx264"),
       crf: int(0, 51),
       preset: choice("ultrafast", "superfast", "veryfast", "faster", "fast", "medium"),
       videoBitrateKbps: int(50, 50_000),
