@@ -92,6 +92,8 @@ await convert({ file, to: "video/mp4", params: { crf: 26, preset: "veryfast" } }
 
 Every audio target also takes `sampleRate` (Hz) and `channels` (`1`, `2`); Opus only encodes at 8, 12, 16, 24 or 48 kHz. The audio track of a video uses the container's codec (AAC for MP4, Opus for WEBM, Vorbis for OGV).
 
+MP3, M4A and FLAC keep the source's cover art; the other audio formats drop it. Converting a video to audio keeps only its first audio track.
+
 #### Migrating from 0.3
 
 - MP4 no longer takes `videoCodec: "libx265"`. It never finished: the encoder waits for threads that the single-threaded ffmpeg core can't start. Leave `videoCodec` out to get H.264.

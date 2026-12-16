@@ -62,3 +62,17 @@ export function videoFixture(width = 160, height = 120, frames = 12): Blob {
   }
   return new Blob(parts, { type: "video/webm" });
 }
+
+/** The MP3 with a front cover: an ID3v2.3 tag holding one APIC frame. */
+export async function withCover(mp3: Blob, cover: Blob): Promise<Blob> {
+  const latin1 = (text: string) => Uint8Array.from(text, (char) => char.charCodeAt(0));
+  // Text encoding 0, MIME type, picture type 3 (front cover), empty description.
+  const frame = new Blob([latin1(`\0${cover.type}\0\x03\0`), cover]);
+  const size = new DataView(new ArrayBuffer(4));
+  size.setUint32(0, frame.size);
+  const total = frame.size + 10;
+  const syncsafe = Uint8Array.of(total >> 21, (total >> 14) & 127, (total >> 7) & 127, total & 127);
+  return new Blob([latin1("ID3\x03\0\0"), syncsafe, latin1("APIC"), size, latin1("\0\0"), frame, mp3], {
+    type: "audio/mpeg",
+  });
+}

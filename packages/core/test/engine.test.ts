@@ -8,7 +8,7 @@ import {
   isEngineCached,
   warmupEngine,
 } from "../src/index.ts";
-import { imageSize, pngFixture, videoFixture, wavFixture } from "./helpers.ts";
+import { imageSize, pngFixture, videoFixture, wavFixture, withCover } from "./helpers.ts";
 
 // These tests download the ffmpeg core (~32 MB) once, from jsDelivr: a
 // non-default origin, which is what configureEngine exists for.
@@ -79,13 +79,40 @@ describe("ffmpeg engine", { timeout: 120_000 }, () => {
     }
   });
 
-  it("writes WEBA with audio only, even from a video", async () => {
-    const opus = await latin1(await convert({ file: wavFixture(), to: "audio/webm" }));
-    expect(opus).toContain("A_OPUS");
+  it("writes WEBA", async () => {
+    expect(await latin1(await convert({ file: wavFixture(), to: "audio/webm" }))).toContain("A_OPUS");
+  });
 
-    // With no audio track there is nothing to write: it must fail, not keep the video.
-    const silent = await convert({ file: videoFixture(), to: "audio/webm" }).catch((caught: unknown) => caught);
-    expect((silent as ConversionError).code).toBe("CONVERSION_FAILED");
+  it("never keeps the video in an audio file", async () => {
+    const file = videoFixture();
+    for (const to of ["audio/mpeg", "audio/mp4", "audio/flac", "audio/ogg", "audio/webm"] as const) {
+      // The clip has no audio track, so there is nothing to write: it must fail, not keep the video.
+      const error = await convert({ file, to }).catch((caught: unknown) => caught);
+      expect((error as ConversionError).code, to).toBe("CONVERSION_FAILED");
+    }
+  });
+
+  it("keeps cover art where the format can hold it, and drops it elsewhere", async () => {
+    const cover = await pngFixture(64, 64);
+    const file = await withCover(await convert({ file: wavFixture(), to: "audio/mpeg" }), cover);
+    // The picture is copied, so its exact bytes must be in the output.
+    const picture = await latin1(cover);
+    for (const to of ["audio/mpeg", "audio/mp4", "audio/flac"] as const) {
+      expect((await latin1(await convert({ file, to }))).includes(picture), to).toBe(true);
+    }
+    for (const to of ["audio/ogg", "audio/webm", "audio/aac", "audio/wav"] as const) {
+      const out = await convert({ file, to });
+      expect(out.size, to).toBeGreaterThan(0);
+      expect((await latin1(out)).includes(picture), to).toBe(false);
+    }
+  });
+
+  it("converts the audio even when the cover is damaged", async () => {
+    const damaged = new Blob([new Uint8Array(500).fill(7)], { type: "image/png" });
+    const file = await withCover(await convert({ file: wavFixture(), to: "audio/mpeg" }), damaged);
+    for (const to of ["audio/mpeg", "audio/mp4", "audio/flac"] as const) {
+      expect((await convert({ file, to })).size, to).toBeGreaterThan(0);
+    }
   });
 
   // Safari's canvas answers a WEBP request with a PNG. Core asks the canvas once, so
