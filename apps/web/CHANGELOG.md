@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/andesvel/morfolo/compare/web-v0.5.0...web-v0.6.0) (2026-12-21)
+
+
+### Features
+
+* **web:** allow re-encoding a file to its own format ([cf038a6](https://github.com/andesvel/morfolo/commit/cf038a6a5be8a28dbe84a2f5fcacad54af7ad665))
+* **web:** allow re-encoding a file to its own format ([653cb5b](https://github.com/andesvel/morfolo/commit/653cb5bb88444aa93f66b92695ad8d3feccf4c04))
+
 ## [0.5.0](https://github.com/andesvel/morfolo/compare/web-v0.4.1...web-v0.5.0) (2026-12-16)
 
 
