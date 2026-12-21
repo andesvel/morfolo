@@ -30,10 +30,14 @@ export function formatBytes(bytes: number): string {
   return `${value.toFixed(value < 10 ? 1 : 0)} ${units[unit]}`;
 }
 
-export function outputName(fileName: string, to: string, suffix: string): string {
+/** Used when the format doesn't change and no suffix is set, so the result never takes the source's name. */
+const SAME_FORMAT_SUFFIX = "-morfolo";
+
+export function outputName(fileName: string, from: string | undefined, to: string, suffix: string): string {
   const dot = fileName.lastIndexOf(".");
   const base = dot > 0 ? fileName.slice(0, dot) : fileName;
-  return `${base}${suffix}.${extensionOf(to)}`;
+  const tag = suffix === "" && from === to ? SAME_FORMAT_SUFFIX : suffix;
+  return `${base}${tag}.${extensionOf(to)}`;
 }
 
 /** Value for <input type="file" accept>, derived from the format table. */

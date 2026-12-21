@@ -37,7 +37,7 @@ function OutputLine({ job, to }: { job: Job; to: string }) {
     <p className="label flex min-w-0 items-center gap-2 text-ink-mute">
       <ArrowRight aria-hidden className="size-3 shrink-0" />
       <span className="selectable truncate">
-        <span className="normal-case">{outputName(job.file.name, to, suffix)}</span>
+        <span className="normal-case">{outputName(job.file.name, job.from, to, suffix)}</span>
         {summary && ` · ${summary}`}
         {jobNeedsEngine(job) && " · FFMPEG"}
       </span>
