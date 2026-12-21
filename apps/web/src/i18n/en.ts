@@ -289,7 +289,7 @@ export const en = {
     },
     suffix: {
       title: "Name suffix",
-      help: "Text added to every converted file's name. Leave it empty to keep the original name with the new extension.",
+      help: "Text added to every converted file's name. Leave it empty to keep the original name with the new extension; a file kept in its own format gets -morfolo.",
       hint: "ADDED BEFORE THE EXTENSION: PHOTO.PNG BECOMES PHOTO-WEB.WEBP. OPTIONAL.",
       placeholder: "-WEB",
     },

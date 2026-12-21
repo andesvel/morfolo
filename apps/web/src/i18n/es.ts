@@ -284,7 +284,7 @@ export const es: Messages = {
     },
     suffix: {
       title: "Sufijo",
-      help: "Texto que se añade al nombre de cada archivo convertido. Déjalo vacío para conservar el nombre original con la nueva extensión.",
+      help: "Texto que se añade al nombre de cada archivo convertido. Déjalo vacío para conservar el nombre original con la nueva extensión; si el formato no cambia, se añade -morfolo.",
       hint: "VA ANTES DE LA EXTENSIÓN: FOTO.PNG PASA A FOTO-WEB.WEBP. OPCIONAL.",
       placeholder: "-WEB",
     },
