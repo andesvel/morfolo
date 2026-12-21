@@ -120,7 +120,7 @@ export const useConversion = create<ConversionStore>()((set, get) => {
           (pct) => patch(id, { pct }),
         );
         const { nameSuffix, autoDownload } = useSettings.getState();
-        const name = outputName(job.file.name, to, nameSuffix);
+        const name = outputName(job.file.name, job.from, to, nameSuffix);
         if (!get().jobs.some((item) => item.id === id)) continue;
         const url = URL.createObjectURL(result);
         patch(id, { status: "done", pct: 100, result, url, outputName: name, outputSize: result.size });
@@ -177,7 +177,8 @@ export const useConversion = create<ConversionStore>()((set, get) => {
     addFiles: (files) => {
       const added: Job[] = [...files].map((file) => {
         const from = identify(file);
-        const targets = from ? targetsFor(from).filter((to) => to !== from) : [];
+        // The source format stays: re-encoding it is how a file gets smaller (MP3 320 -> 128).
+        const targets = from ? targetsFor(from) : [];
         return {
           id: crypto.randomUUID(),
           file,
