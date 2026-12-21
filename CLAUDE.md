@@ -60,6 +60,7 @@ morfolo/
 
 - Flow: `feat/*`, `fix/*`, `ci/*`... → PR to `dev` → PR `dev` → `main`. `main` is production; every push there deploys to `morfolo.andesvel.workers.dev`. Both branches are protected by rulesets (PR required, `ci` must pass, no force push or deletion; `main` accepts merge commits only)
 - Commits MUST follow Conventional Commits (commitlint runs on every PR): `fix` = patch, `feat` = minor, `feat!` or a `BREAKING CHANGE:` footer = major (minor while 0.x). Scope with `core` or `web` when the change is package-specific
+- Pull request titles MUST be plain language, NEVER Conventional Commits ("Re-encode a file to its own format", not "feat(web): ..."). GitHub copies the title into the merge commit's body, and release-please would list a conventional title a second time in the CHANGELOG. commitlint checks commits, not titles
 - NEVER bump versions or edit CHANGELOGs by hand: release-please (the `morfolo-release` GitHub App) opens the Release PR on `main`, tags `core-vX.Y.Z` / `web-vX.Y.Z`, publishes `@morfolo/core` to npm with provenance, and syncs `main` back into `dev`
 
 **Testing**
